@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://orbisapp.vercel.app/sitemap.xml
+Sitemap: https://geofeverr.com/sitemap.xml

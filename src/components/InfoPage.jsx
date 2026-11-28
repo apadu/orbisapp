@@ -2,9 +2,9 @@ import { isRo, t } from '../i18n'
 
 // Where people can reach you. Until you have an email on your own domain, the
 // feedback form doubles as the contact channel.
-export const CONTACT_EMAIL = ''                       // e.g. 'hello@yourdomain.com'
+export const CONTACT_EMAIL = 'contact@geofeverr.com'
 const CONTACT_FORM = 'https://forms.gle/hDpMyhns9PD7ghdBA'
-const UPDATED = '2026-11-23'
+const UPDATED = '2026-11-28'
 // Your Ko-fi / Buy Me a Coffee page. Empty = the "Support GeoFeverr" buttons stay hidden.
 export const DONATE_URL = ''                          // e.g. 'https://ko-fi.com/geofeverr'
 

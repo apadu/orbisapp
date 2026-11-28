@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { supabase, isBackendEnabled } from '../lib/supabase'
 import { setResultsUser } from '../utils/results'
+import { lang } from '../i18n'
 
 const AuthContext = createContext(null)
 
@@ -46,6 +47,12 @@ export function AuthProvider({ children }) {
     return () => { active = false; sub.subscription.unsubscribe() }
   }, [loadProfile])
 
+  // The auth emails (confirm, reset password…) are written in the language stored on the account:
+  // keep it in step with the language the site is used in
+  useEffect(() => {
+    if (supabase && user && user.user_metadata?.lang !== lang) supabase.auth.updateUser({ data: { lang } }).catch(() => {})
+  }, [user])
+
   // ── actions ──────────────────────────────────────────────────────────────
 
   // Sign in with an email OR a username. Usernames are turned into the account's email by a
@@ -72,7 +79,7 @@ export function AuthProvider({ children }) {
   const signUpWithEmail = (email, password, username) =>
     supabase.auth.signUp({
       email, password,
-      options: { data: { username }, emailRedirectTo: window.location.origin },
+      options: { data: { username, lang }, emailRedirectTo: window.location.origin },
     })
 
   const resetPassword = (email) =>

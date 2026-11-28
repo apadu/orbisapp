@@ -990,6 +990,10 @@ export default function App() {
       : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all')
       : GAME_CATALOG[mode]?.label ?? null
     document.title = name ? `${name} · GeoFeverr` : t('GeoFeverr — Catch the geo fever')
+    // Each page is its own address for search engines and link previews (index.html only names the home page)
+    const url = 'https://geofeverr.com' + (path === '/' ? '/' : path)
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url)
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url)
     if (window.location.pathname !== path) {
       if (fromPop.current) window.history.replaceState(null, '', path)
       else window.history.pushState(null, '', path)

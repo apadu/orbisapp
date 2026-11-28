@@ -8,7 +8,7 @@ const src = await readFile(new URL('../src/utils/gameCatalog.js', import.meta.ur
 const GAME_CATALOG = {}
 for (const m of src.matchAll(/^\s*'?([a-z0-9-]+)'?\s*:\s*\{[^}]*cat:\s*'(\w+)'/gm)) GAME_CATALOG[m[1]] = { cat: m[2] }
 
-const SITE = (process.env.SITE_URL ?? 'https://orbisapp.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.SITE_URL ?? 'https://geofeverr.com').replace(/\/$/, '')
 const QUIZ_CATS = new Set(['quiz'])
 const paths = ['/', '/quiz', '/daily', '/privacy', '/terms', '/credits']
 for (const [id, g] of Object.entries(GAME_CATALOG)) {

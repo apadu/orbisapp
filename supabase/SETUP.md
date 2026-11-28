@@ -17,7 +17,7 @@ Until you finish these steps, the app works in guest-only mode, with stats saved
 ## 3. Set up email + password sign-in
 In Supabase, go to **Authentication**, then **Providers**, then **Email**. It's on by default.
 - Under **Authentication**, then **URL Configuration**:
-  - Set **Site URL** to your production URL, e.g. `https://orbis.vercel.app`.
+  - Set **Site URL** to your production URL, e.g. `https://geofeverr.com` (and add `https://geofeverr.com/**` to Redirect URLs).
   - Add `http://localhost:5173` to the **Redirect URLs**.
 - "Confirm email" is on by default, so new users must click a link before they can sign in. You can turn it off for testing.
 

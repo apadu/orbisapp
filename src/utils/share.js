@@ -1,6 +1,6 @@
 /**
  * Sharing results. SITE_URL is the address links point to: set VITE_SITE_URL once the site
- * has its own domain (e.g. https://orbis.ro); until then it's wherever the page is served.
+ * has its own domain (e.g. https://geofeverr.com); until then it's wherever the page is served.
  */
 export const SITE_URL = (import.meta.env?.VITE_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')
 export const siteLink = (path = '/') => `${SITE_URL}${path}`
