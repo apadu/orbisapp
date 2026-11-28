@@ -1169,7 +1169,7 @@ export default function App() {
             ☰
           </button>
           <div className="topbar-brand" onClick={goHome} style={{ cursor: 'pointer' }}>
-            <span className="topbar-logo"><Icon name="globe" size={24} strokeWidth={1.6} /></span>
+            <span className="topbar-logo"><img src="/icons/logo-mark.svg" width="28" height="28" alt="" /></span>
             <span className="topbar-name">Geo<span className="topbar-name-accent">Feverr</span></span>
             <span className="topbar-tagline">{t('Geography Games')}</span>
           </div>

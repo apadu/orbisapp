@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><clipPath id="m"><circle cx="100" cy="100" r="54"/></clipPath></defs>
+<g transform="rotate(-10 100 100)">
+<circle cx="100" cy="100" r="80" fill="none" stroke="#F2E9D8" stroke-width="16"/>
+<circle cx="100" cy="100" r="54" fill="#0D1A2B"/>
+<g clip-path="url(#m)"><path d="M40 110 Q60 98 80 110 T120 110 T160 110 V160 H40 Z" fill="#FF7A3D"/></g>
+<g fill="none" stroke="#F2E9D8" stroke-width="7" opacity="0.6"><ellipse cx="100" cy="100" rx="21" ry="54"/></g>
+<circle cx="100" cy="100" r="54" fill="none" stroke="#F2E9D8" stroke-width="9"/>
+</g></svg>
