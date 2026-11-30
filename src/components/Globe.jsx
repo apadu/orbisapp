@@ -619,6 +619,7 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
   const flyTarget  = useRef(null) // { y, x } target rotation in radians
   const camTargetZ = useRef(null) // smooth camera zoom target
   const touch = useRef({ x: 0, y: 0, t: 0, moved: false, pinch: null })
+  const [noGL, setNoGL] = useState(false)            // the browser can't draw 3D (WebGL off or unavailable)
   const [pending, setPending] = useState(null)          // { lon, lat } waiting for confirmation
   useEffect(() => { setPending(null) }, [onGlobeClick])  // new round / game → drop it
   // Provisional (touch) pin drawn on top of whatever the game draws
@@ -647,7 +648,9 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     camera.position.z = 3.0
     camRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    let renderer
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }) }
+    catch { setNoGL(true); return }
     renderer.setSize(W, H)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     el.appendChild(renderer.domElement)
@@ -932,6 +935,9 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
         onTouchEnd={onTouchEnd}
         onWheel={onWheel}
       />
+      {noGL && (
+        <div className="globe-nogl" role="status">{t("Your browser can't show the 3D globe (WebGL is turned off or not supported). The quizzes still work.")}</div>
+      )}
       <GlobeControls camRef={camRef} sphereRef={sphereRef} spinRef={spinRef} />
       {pending && onGlobeClick && (
         <div className="globe-confirm" onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>

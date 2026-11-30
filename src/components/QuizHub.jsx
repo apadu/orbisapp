@@ -46,7 +46,6 @@ export const QUIZ_ITEMS = [
   { id: 'cities-europe', cat: 'capitals', icon: '🏰', label: t("Cities of Europe"), desc: t("From Lisbon to Moscow \u2014 33 European cities on the map.") },
   { id: 'cities-romania', cat: 'capitals', icon: '🇷🇴', label: t("Cities of Romania"), desc: t("Bucure\u0219ti, Cluj, Timi\u0219oara, Ia\u0219i \u2014 30 Romanian cities on the map.") },
   { id: 'scramble',       cat: 'words',    icon: '🔀', label: t('Scramble'),             desc: t('RAMONIA is Romania. Can you untangle 30 more country names?') },
-  { id: 'name-chain',     cat: 'words',    icon: '🔗', label: t('Name Chain'),            desc: t('Kenya → Afghanistan → Nepal… how long can your chain get?') },
   { id: 'az-a', cat: 'words', icon: '🔤', label: t('Geography from A to Z: {l}', { l: 'A' }), desc: t('Every answer starts with {l}: countries, cities, rivers, mountains and more', { l: 'A' }) },
   { id: 'az-b', cat: 'words', icon: '🔤', label: t('Geography from A to Z: {l}', { l: 'B' }), desc: t('Every answer starts with {l}: countries, cities, rivers, mountains and more', { l: 'B' }) },
   { id: 'az-c', cat: 'words', icon: '🔤', label: t('Geography from A to Z: {l}', { l: 'C' }), desc: t('Every answer starts with {l}: countries, cities, rivers, mountains and more', { l: 'C' }) },

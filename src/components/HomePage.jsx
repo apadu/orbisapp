@@ -3,19 +3,16 @@ import { QUIZ_ITEMS, QuizTile, summarize } from './QuizHub'
 import { COUNTRY_PAGE_IDS } from '../data/countryPages'
 import { useAuth } from '../auth/AuthContext'
 import { loadResults, subscribeResults } from '../utils/results'
-import { levelForXp, levelTitle, computeXp, feverTemp } from '../utils/profileData'
 import { gameMeta } from '../utils/gameCatalog'
-import { useDailyChallenges } from '../utils/useDailyChallenges'
 import { dailyNumber, dailyQuizFor } from '../quizzes/daily'
 import { gridNumber } from '../quizzes/countryGrid'
 import { useQuizOverview } from '../utils/quizOverview'
-import Icon, { SECTION_ICON } from './Icon'
+import Icon from './Icon'
 import { InfoLinks } from './InfoPage'
 import AccountNudge from './AccountNudge'
 import { t, continentName } from '../i18n'
 
-import { GLOBE_ROWS as ROWS, GAME_GROUPS, gamesOfTheDay, randomGame } from '../utils/gameRegistry'
-import GameIcon from './GameIcon'
+import { GLOBE_ROWS as ROWS, GAME_GROUPS, gamesOfTheDay, randomGame, groupOf } from '../utils/gameRegistry'
 
 // First visit: four easy ways in (replaced by the most played quizzes once there's data)
 const STARTERS = ['flag', 'capital', 'mystery', 'tripoints-1']
@@ -27,14 +24,10 @@ function useResults() {
   return results
 }
 
-export default function HomePage({ onSelectMode, onProfile, onDailyQuiz, onOpenInfo }) {
-  const { list: daily } = useDailyChallenges()
+export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
   const auth = useAuth()
   const results = useResults()
   const stats = useMemo(() => summarize(results), [results])
-  const [dailyOpen, setDailyOpen] = useState(false)
-
-  const xp = useMemo(() => computeXp(results), [results])
 
   // Section cards: Globe · Name them all · Quizzes · Countries
   const sections = useMemo(() => {
@@ -47,18 +40,15 @@ export default function HomePage({ onSelectMode, onProfile, onDailyQuiz, onOpenI
       return { ...g, count: t('{n} games', { n: list.length }), total: list.length, played: list.filter(m => stats[m]).length }
     })
   }, [stats])
-  const level = levelForXp(xp)
   const name = auth.profile?.username
   const isNew = results.length === 0
 
   const recent = useMemo(() => {
     const out = []
-    for (const r of results) { if (!out.includes(r.mode) && r.mode !== 'daily-quiz') out.push(r.mode); if (out.length >= 4) break }
+    // only games still on the site
+    for (const r of results) { if (!out.includes(r.mode) && r.mode !== 'daily-quiz' && groupOf(r.mode)) out.push(r.mode); if (out.length >= 4) break }
     return out
   }, [results])
-
-  const dailyDone = daily.filter(d => d.done).length
-
 
   const overview = useQuizOverview()
   const today = dailyNumber()
@@ -165,7 +155,6 @@ export default function HomePage({ onSelectMode, onProfile, onDailyQuiz, onOpenI
         {sections.map((sec, i) => (
           <button key={sec.id} className="hp-sec" style={{ '--cat': sec.color, animationDelay: `${0.05 + i * 0.06}s` }} onClick={() => onSelectMode(sec.page)}>
             <span className="hp-sec-top">
-              <span className="hp-sec-icon"><Icon name={SECTION_ICON[sec.id]} size={34} strokeWidth={1.4} /></span>
               <span className="hp-sec-count">{sec.count}</span>
             </span>
             <span className="hp-sec-title">{sec.label}</span>
@@ -179,43 +168,6 @@ export default function HomePage({ onSelectMode, onProfile, onDailyQuiz, onOpenI
           </button>
         ))}
       </section>
-
-      {/* ── Personal strip ── */}
-      {!isNew && (
-      <section className="hp-strip">
-        <div className={`hp-card hp-daily${dailyOpen ? ' open' : ''}${dailyDone === daily.length ? ' all-done' : ''}`}>
-          <button className="hp-daily-head" onClick={() => setDailyOpen(o => !o)} aria-expanded={dailyOpen}>
-            <span className="hp-card-kicker">{t('Today\'s challenges')}</span>
-            <span className="hp-card-title">{dailyDone === daily.length ? t('All done ✓') : t('{dailyDone}/{length} complete', { dailyDone: dailyDone, length: daily.length })}</span>
-            <span className="hp-daily-bars">
-              {daily.map(d => (
-                <span key={d.id} className="hp-daily-bar">
-                  <span style={{ width: `${Math.min(100, (d.value / d.target) * 100)}%` }} className={d.done ? 'done' : ''} />
-                </span>
-              ))}
-            </span>
-          </button>
-          {dailyOpen && (
-            <div className="hp-daily-list">
-              {daily.map(d => (
-                <button key={d.id} className={`hp-daily-item${d.done ? ' done' : ''}`} onClick={() => onSelectMode(d.mode)}>
-                  <GameIcon id={d.mode} size={16} />
-                  <span className="hp-daily-task">{d.task}</span>
-                  <span className="hp-daily-count">{d.done ? '✓' : `${d.value}/${d.target}`}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <button className="hp-card" onClick={onProfile}>
-          <span className="hp-card-kicker">🌡️ {feverTemp(level.level)} · {levelTitle(level.level)}</span>
-          <span className="hp-card-title">{xp.toLocaleString()} {t('XP')}</span>
-          <span className="hp-xp"><span style={{ width: `${level.pct}%` }} /></span>
-          <span className="hp-card-sub">{t('{v} XP to {temp}', { v: (level.next - xp).toLocaleString(), temp: feverTemp(level.level + 1) })}</span>
-        </button>
-      </section>
-      )}
 
       {onOpenInfo && <InfoLinks onOpen={onOpenInfo} />}
     </div>

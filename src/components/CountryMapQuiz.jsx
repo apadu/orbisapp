@@ -266,7 +266,7 @@ export default function CountryMapQuiz({ quizId, onOpen }) {
             <div className="tq-result-btns">
               <button className="tq-btn tq-btn-primary" onClick={() => start()}>{t('▶ Play again')}</button>
               <button className="tq-btn" onClick={backToStart}>{plain(t('⚙ Settings'))}</button>
-              <ShareButton text={() => resultText({ title: quiz.title, score, total, extra: endReason === 'complete' ? fmt(Math.round(elapsed / 1000)) : null })} />
+              <ShareButton text={() => resultText({ title: quiz.title, score, total, extra: endReason === 'complete' ? fmt(Math.round(elapsed / 1000)) : null })} card={() => ({ title: quiz.title, score, total, extra: endReason === 'complete' ? fmt(Math.round(elapsed / 1000)) : null })} />
               <ChallengeButton mode={quizId} title={quiz.title} score={score} total={total} ms={endReason === 'complete' ? elapsed : undefined} rematch={!!ch} />
             </div>
           </div>

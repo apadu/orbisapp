@@ -4001,7 +4001,7 @@ button.hp-card:hover, .hp-daily-head:hover { transform: translateY(-2px); border
   animation: fadeIn .3s ease both;
 }
 .hp-sec:hover { transform: translateY(-2px); border-color: var(--cat); box-shadow: 0 8px 28px color-mix(in srgb, var(--cat) 22%, transparent); }
-.hp-sec-top { display: flex; justify-content: space-between; align-items: center; }
+.hp-sec-top { display: flex; justify-content: flex-end; align-items: center; }
 .hp-sec-icon { font-size: 1.7rem; line-height: 1; }
 .hp-sec-count { font-size: 0.72rem; font-weight: 700; color: var(--text-dim); background: rgba(255,255,255,0.06); border-radius: 999px; padding: 2px 9px; }
 .hp-sec-title { font-size: 1.08rem; font-weight: 900; letter-spacing: -0.01em; }
@@ -5517,3 +5517,23 @@ h1, h2, .hp-title, .hp-sec-title, .qh-title, .qh-section-head h2, .chub-head h1,
 .nc-link.nc-start { border-style: dashed; color: var(--text-dim); }
 .nc-chain-done { justify-content: center; margin: 6px 0 4px; }
 .nc-missed { font-size: 0.9rem; color: var(--text-dim); text-align: center; }
+
+/* Shown in place of the globe when the browser can't draw WebGL */
+.globe-nogl {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  max-width: 340px; padding: 16px 20px; border-radius: 14px;
+  background: var(--surface, #12233A); border: 1px solid var(--border, #2C415C);
+  color: var(--text-dim, #B5AD9E); font-size: 0.9rem; line-height: 1.45; text-align: center;
+}
+
+/* Name Chain: one clue at a time, the chain grows underneath */
+.nc-q { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 18px 0 6px; flex-wrap: wrap; }
+.nc-clue { min-height: 120px; display: flex; align-items: center; justify-content: center; }
+.nc-flag { height: 110px; width: auto; max-width: 220px; border-radius: 6px; box-shadow: 0 0 0 1px var(--border); }
+.nc-cap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 22px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.nc-cap span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.nc-cap strong { font-family: var(--font-display); font-size: 1.9rem; font-weight: 600; color: var(--text); }
+.nc-q .nc-need { padding: 0; max-width: 220px; text-align: center; }
+.nc-link.ok { border-color: color-mix(in srgb, var(--green, #4CAF7A) 55%, transparent); }
+.nc-link.miss { color: var(--text-dim); border-style: dashed; }
+.nc .cg-form .tq-btn:not(.tq-btn-primary) { background: var(--surface2); color: var(--text); }

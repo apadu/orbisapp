@@ -106,12 +106,13 @@ export const groupOf = (id) => ALL_GAMES.find(x => x.id === id)?.group ?? null
 const NOT_RANDOM = new Set(['daily-quiz', 'country-grid', 'quiz-hub', ...GAME_GROUPS.map(g => g.page)])
 export const playableGames = () => ALL_GAMES.filter(g => !NOT_RANDOM.has(g.id))
 
-// "Surprise me" picks a quiz: Quiz Hub and the country quizzes, not the globe games
-const RANDOM_GROUPS = new Set(['quizzes', 'countries'])
+// "Surprise me" picks a quiz from the Quiz Hub: not the globe games, not the Countries section
+const RANDOM_GROUPS = new Set(['quizzes'])
+const NOT_RANDOM_QUIZ = new Set(['cities-romania'])   // a single country's quiz, kept out like the Countries section
 
 /** One quiz at random (never the one you're on). */
 export function randomGame(notId = null) {
-  const pool = playableGames().filter(g => g.id !== notId && RANDOM_GROUPS.has(g.group) && !COUNTRY_PAGES[g.id])
+  const pool = playableGames().filter(g => g.id !== notId && RANDOM_GROUPS.has(g.group) && !NOT_RANDOM_QUIZ.has(g.id))
   return pool[Math.floor(Math.random() * pool.length)]
 }
 

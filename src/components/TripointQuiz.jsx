@@ -226,7 +226,7 @@ export default function TripointQuiz({ quizId, onOpen }) {
             <ChallengeResult ch={ch} score={score} total={total} ms={endReason === 'complete' ? undefined : undefined} />
             <div className="tq-result-btns">
               <button className="tq-btn tq-btn-primary" onClick={() => begin()}>{t('▶ Play again')}</button>
-              <ShareButton text={() => resultText({ title: quiz.title, score, total })} />
+              <ShareButton text={() => resultText({ title: quiz.title, score, total })} card={() => ({ title: quiz.title, score, total })} />
               <ChallengeButton mode={quizId} title={quiz.title} score={score} total={total} ms={endReason === 'complete' ? undefined : undefined} rematch={!!ch} />
             </div>
           </div>

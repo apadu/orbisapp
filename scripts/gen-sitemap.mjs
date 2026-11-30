@@ -10,9 +10,11 @@ for (const m of src.matchAll(/^\s*'?([a-z0-9-]+)'?\s*:\s*\{[^}]*cat:\s*'(\w+)'/g
 
 const SITE = (process.env.SITE_URL ?? 'https://geofeverr.com').replace(/\/$/, '')
 const QUIZ_CATS = new Set(['quiz'])
+// Games kept in the catalog only so old results still show their name
+const RETIRED = new Set(['name-chain'])
 const paths = ['/', '/quiz', '/daily', '/privacy', '/terms', '/credits']
 for (const [id, g] of Object.entries(GAME_CATALOG)) {
-  if (id === 'daily-quiz') continue
+  if (id === 'daily-quiz' || RETIRED.has(id)) continue
   paths.push(QUIZ_CATS.has(g.cat) ? `/quiz/${id}` : `/play/${id}`)
 }
 paths.push('/play/learn')

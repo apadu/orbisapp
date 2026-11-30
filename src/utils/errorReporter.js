@@ -21,13 +21,23 @@ const NOISE = [
   /chrome-extension:|moz-extension:|safari-extension:/i,
   /Non-Error promise rejection captured/i,
   /AbortError/i,
+  /runtime\.sendMessage|Extension context invalidated/i,   // browser extensions talking to themselves
 ]
+
+// Search engines and link-preview bots (Facebook, Google…) often run without WebGL: their crashes aren't players'
+const BOT_UA = /bot\b|crawler|spider|facebookexternalhit|meta-externalads|externalhit|Googlebot|bingpreview|headless/i
+
+// True once the page has started reloading for a new build: anything that breaks after that is
+// the old build going away (an import that came back empty), not a real bug
+let reloading = false
+export const isReloading = () => reloading
 
 const clip = (s, n) => (s == null ? null : String(s).slice(0, n))
 
 export function reportError(kind, error, extra = {}) {
   try {
-    if (!supabase || import.meta.env.DEV) return
+    if (!supabase || import.meta.env.DEV || reloading) return
+    if (BOT_UA.test(navigator.userAgent || '')) return
     const message = clip(error?.message ?? error ?? 'Unknown error', 500)
     const stack = clip(error?.stack, 4000)
     if (NOISE.some(re => re.test(message) || (stack && re.test(stack)))) return
@@ -64,6 +74,7 @@ function reloadForNewBuild(error) {
   try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0 } catch {}
   if (Date.now() - last < 60_000) { reportError('chunk', error); return false }
   try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())) } catch {}
+  reloading = true
   window.location.reload()
   return true
 }

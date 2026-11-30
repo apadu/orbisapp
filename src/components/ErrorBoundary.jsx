@@ -1,6 +1,6 @@
 import { Component } from 'react'
 import { t } from '../i18n'
-import { reportError, isChunkError, reloadForNewBuild } from '../utils/errorReporter'
+import { reportError, isChunkError, reloadForNewBuild, isReloading } from '../utils/errorReporter'
 import { plain } from '../utils/plain'
 
 /**
@@ -26,6 +26,8 @@ export default class ErrorBoundary extends Component {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
+    // The page is already reloading for a new build: no crash screen for that split second
+    if (isReloading()) return null
     return (
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',

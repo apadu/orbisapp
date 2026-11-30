@@ -53,13 +53,16 @@ export async function makeResultCard({ kicker, big, bigSmall = '', sub = '', squ
 
   const X = 90, maxW = W - 2 * X
   ctx.textBaseline = 'alphabetic'
+  // the stamp, top right, in the glow
+  const stamp = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/icons/stamp.png' })
+  if (stamp) ctx.drawImage(stamp, W - X - 230, 52, 230, 230)
   // brand
   ctx.font = `800 64px ${DISPLAY}`
   ctx.fillStyle = C.text; ctx.fillText('Geo', X, 150)
   ctx.fillStyle = C.accent; ctx.fillText('Feverr', X + ctx.measureText('Geo').width, 150)
   // kicker
   ctx.fillStyle = C.accent
-  fit(ctx, noEmoji(kicker), `700 {s}px ${BODY}`, 38, maxW)
+  fit(ctx, noEmoji(kicker), `700 {s}px ${BODY}`, 38, maxW - 260)   // clear of the stamp
   ctx.fillText(noEmoji(kicker), X, 250)
 
   // the score

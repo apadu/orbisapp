@@ -49,6 +49,11 @@ export function cellOf(i, n, cols) {
   const row = i < big ? i % (base + 1) : (i - big) % Math.max(1, base)
   return { gridColumn: col + 1, gridRow: row + 1 }
 }
+/** For short lists, drop to one column fewer if that splits the rows evenly (20 rows: 2×10, not 7/7/6) */
+export function evenCols(n, cols) {
+  if (n > 40 || cols < 3 || n % cols === 0) return cols
+  return n % (cols - 1) === 0 ? cols - 1 : cols
+}
 const sizeOf = (v) => (v.size === 'all' ? Infinity : (Number(v.size) || 20))
 const PREFIX_WAIT_MS = 700   // "Niger" waits a moment in case you're typing "Nigeria"
 
@@ -184,7 +189,7 @@ function TableQuizBoard({ quizId, countryNames, onDaily, daily = null, onOpen })
   const longRows = rows.some(r => r.hint.long)
   const textHint = !!quiz.columns?.extra && quiz.columns?.hint !== '#'
   const colMin = longRows ? 460 : textHint ? 420 : quiz.columns?.extra ? 340 : 290
-  const [colsRef, cols] = useColumns(colMin)
+  const [colsRef, maxCols] = useColumns(colMin)
   const [size, setSize] = useState(20)
   const [untimed, setUntimed] = useState(false)            // clock off for this game — no XP
   const [confirmUntimed, setConfirmUntimed] = useState(false)
@@ -474,7 +479,7 @@ function TableQuizBoard({ quizId, countryNames, onDaily, daily = null, onOpen })
             <div className="tq-result-btns">
               <button className="tq-btn tq-btn-primary" onClick={() => start(region)}>{t('▶ Play again')}</button>
               <button className="tq-btn" onClick={() => setPhase('setup')}>{plain(t('⚙ Settings'))}</button>
-              <ShareButton text={() => resultText({ title: quiz.title + (region !== 'World' && !quiz.region ? ` · ${continentName(region)}` : ''), score, total })} />
+              <ShareButton text={() => resultText({ title: quiz.title + (region !== 'World' && !quiz.region ? ` · ${continentName(region)}` : ''), score, total })} card={() => ({ title: quiz.title + (region !== 'World' && !quiz.region ? ` · ${continentName(region)}` : ''), score, total })} />
               {!untimed && <ChallengeButton mode={quizId} title={quiz.title} score={score} total={total} ms={endReason === 'complete' ? result?.durationMs : undefined} region={region} size={quiz.sample ? rows.length : undefined} seed={quiz.sample ? seedRef.current : undefined} rematch={!!ch} />}
             </div>
           </div>
@@ -513,13 +518,13 @@ function TableQuizBoard({ quizId, countryNames, onDaily, daily = null, onOpen })
           <div
             ref={colsRef}
             className="tq-cols"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${evenCols(rows.length, maxCols)}, minmax(0, 1fr))` }}
           >
           {rows.map((r, i) => {
             const ok = filled.has(r.id)
             const cls = ok ? (recent.has(r.id) ? ' hit' : ' ok') : over ? ' missed' : ''
             return (
-              <div key={r.id} className={`tq-row${cls}`} style={cellOf(i, rows.length, cols)}>
+              <div key={r.id} className={`tq-row${cls}`} style={cellOf(i, rows.length, evenCols(rows.length, maxCols))}>
                 <span className="tq-hint"><Hint hint={r.hint} reveal={over} /></span>
                 {quiz.columns.extra && <span className="tq-extra">{r.extra}</span>}
                 <span className="tq-answer">{ok ? (labels[r.id] ?? r.display) : over ? r.display : ''}</span>
