@@ -5,8 +5,8 @@ test('home page loads without errors', async ({ page }) => {
   const errors = await setup(page)
   await page.goto('/')
   await expect(page.locator('h1').first()).toBeVisible()
-  await expect(page.locator('.hp-duel:not(.hp-grid)')).toBeVisible()
-  await expect(page.locator('.hp-grid')).toBeVisible()
+  await expect(page.locator('.hp2-ticket')).toHaveCount(3)   // daily quiz, grid, duel
+  await expect(page.locator('.hp2-card').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

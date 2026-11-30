@@ -5537,3 +5537,353 @@ h1, h2, .hp-title, .hp-sec-title, .qh-title, .qh-section-head h2, .chub-head h1,
 .nc-link.ok { border-color: color-mix(in srgb, var(--green, #4CAF7A) 55%, transparent); }
 .nc-link.miss { color: var(--text-dim); border-style: dashed; }
 .nc .cg-form .tq-btn:not(.tq-btn-primary) { background: var(--surface2); color: var(--text); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Homepage, passport style: navy cover over the globe, cream pages below.
+   Its own type: Big Shoulders Display (titles), Public Sans (text), IBM Plex Mono (labels)
+   ═══════════════════════════════════════════════════════════════════════════ */
+@font-face { font-family: 'Big Shoulders'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/big-shoulders-display-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Big Shoulders'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/big-shoulders-display-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Public Sans'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/public-sans-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Public Sans'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/public-sans-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Plex Mono'; font-style: normal; font-display: swap; font-weight: 500; src: url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Plex Mono'; font-style: normal; font-display: swap; font-weight: 500; src: url(/fonts/ibm-plex-mono-latin-ext-500-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Plex Mono'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Plex Mono'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/ibm-plex-mono-latin-ext-600-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+.home-overlay.hp2 {
+  --hp-pad: 28px;
+  --paper: #EFE4CF; --card: #FBF6EC; --ink: #1B2433; --ink-dim: #5E5A52; --rust: #C2501C;
+  padding: 0 var(--hp-pad) 0;
+  font-family: 'Public Sans', var(--font-body);
+  background: linear-gradient(90deg, rgba(13,26,43,0.95) 0%, rgba(13,26,43,0.75) 40%, rgba(13,26,43,0.1) 66%, rgba(13,26,43,0) 78%) top / 100% 100vh no-repeat;
+  background-attachment: local;
+}
+.hp2-mono { font-family: 'Plex Mono', ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* cover */
+.hp2-hero { min-height: calc(100vh - 200px); display: flex; align-items: center; padding: 64px 0 56px; }
+.hp2-hero-text { max-width: 600px; display: flex; flex-direction: column; gap: 20px; }
+.hp2-kicker { color: var(--accent); font-size: 0.8rem; font-weight: 600; }
+.hp2-title { margin: 0; font-family: 'Big Shoulders', var(--font-display); font-weight: 900; text-transform: uppercase; font-size: clamp(3rem, 7vw, 5.8rem); line-height: 0.92; letter-spacing: 0.005em; color: var(--text); }
+.hp2-sub { margin: 0; font-size: 1.15rem; line-height: 1.5; color: #C9D1DC; max-width: 520px; }
+.hp2-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.hp2-btn { font: inherit; font-weight: 800; font-size: 1rem; height: 52px; padding: 0 24px; border-radius: 6px; cursor: pointer; }
+.hp2-btn-main { border: none; background: var(--accent); color: #0D1A2B; }
+.hp2-btn-main:hover { background: #FF8F5A; }
+.hp2-btn-line { background: transparent; border: 1.5px solid var(--text); color: var(--text); font-weight: 700; }
+.hp2-btn-line:hover { background: rgba(242,233,216,0.08); }
+
+/* the cream pages */
+.hp2-paper { margin: 0 calc(-1 * var(--hp-pad)); padding: 44px var(--hp-pad) 32px; background: var(--paper); color: var(--ink); }
+.hp2-paper > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+.hp2-paper .acct-nudge { background: var(--card); border: 1.5px solid var(--ink); color: var(--ink); }
+.hp2-paper .acct-nudge-text span { color: var(--ink-dim); }
+.hp2-paper .acct-nudge-later { color: var(--ink); border-color: var(--ink); }
+.hp2-paper .info-links, .hp2-paper .info-links a { color: var(--ink-dim); }
+
+/* tickets */
+.hp2-tickets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.hp2-ticket { position: relative; display: flex; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 0; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.hp2-ticket:hover, .hp2-card:hover, .hp2-way:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+.hp2-ticket-body { flex: 1; min-width: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 5px; }
+.hp2-ticket-kicker { font-size: 0.72rem; font-weight: 600; color: var(--rust); }
+.hp2-ticket-title { font-family: 'Big Shoulders', var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 1.75rem; line-height: 1; }
+.hp2-ticket-desc { font-size: 0.86rem; color: var(--ink-dim); }
+.hp2-ticket-stub { width: 84px; flex-shrink: 0; border-left: 2px dashed var(--ink); display: flex; align-items: center; justify-content: center; }
+.hp2-ticket-stub .hp2-mono { font-size: 0.78rem; font-weight: 600; writing-mode: vertical-rl; transform: rotate(180deg); }
+.hp2-ticket-dark { background: #0D1A2B; color: var(--text); border-color: #0D1A2B; }
+.hp2-ticket-dark .hp2-ticket-kicker { color: var(--accent); }
+.hp2-ticket-dark .hp2-ticket-desc { color: #B9C3D0; }
+.hp2-ticket-dark .hp2-ticket-stub { border-left-color: var(--text); }
+.hp2-minigrid { display: grid; grid-template-columns: repeat(3, 14px); gap: 3px; }
+.hp2-minigrid span { height: 14px; border: 1.5px solid var(--ink); }
+.hp2-minigrid span.on { background: #3E9B6A; border-color: #3E9B6A; }
+.hp2-activity { margin-top: 18px; margin-bottom: 0; font-size: 0.8rem; color: var(--ink-dim); }
+.hp2-activity strong { color: var(--ink); }
+
+/* the ink "New" stamp */
+.hp2-ink { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border: 2.5px solid var(--rust); border-radius: 4px; background: var(--card); color: var(--rust); font: 600 0.72rem 'Plex Mono', monospace; letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-8deg); pointer-events: none; }
+.hp2-ink-ticket { top: -11px; right: 64px; }
+
+/* sections and game cards */
+.hp2-block { margin-top: 48px; }
+.hp2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.hp2-h2 { margin: 0 0 16px; font-family: 'Big Shoulders', var(--font-display); font-weight: 900; text-transform: uppercase; font-size: 2.6rem; line-height: 1; color: var(--ink); }
+.hp2-head .hp2-h2 { margin: 0; }
+.hp2-link { font: inherit; font-weight: 700; font-size: 0.95rem; background: none; border: none; padding: 0; color: var(--rust); cursor: pointer; }
+.hp2-link:hover { color: #8F3A12; text-decoration: underline; }
+.hp2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; }
+.hp2-card { position: relative; display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 0; overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; animation: hpIn 0.45s cubic-bezier(.2,.8,.2,1) both; }
+.hp2-thumb { height: 104px; display: flex; align-items: center; justify-content: center; border-bottom: 1.5px solid var(--ink); }
+.hp2-thumb-flag { height: 62px; width: auto; max-width: 110px; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink); }
+.hp2-card-body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 5px; }
+.hp2-card-name { font-weight: 800; font-size: 1rem; line-height: 1.25; }
+.hp2-card-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.68rem; color: var(--ink-dim); }
+.hp2-card-best { color: var(--ink); font-weight: 600; }
+
+/* four ways to play */
+.hp2-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--card); }
+.hp2-way { display: flex; flex-direction: column; gap: 7px; text-align: left; font: inherit; color: var(--ink); background: none; border: none; border-right: 1.5px solid var(--ink); padding: 22px; cursor: pointer; transition: background .15s; }
+.hp2-way:last-child { border-right: none; }
+.hp2-way:hover { transform: none; box-shadow: none; background: #F6EEDD; }
+.hp2-way-num { font-family: 'Big Shoulders', var(--font-display); font-weight: 900; font-size: 3.6rem; line-height: 1; color: var(--rust); }
+.hp2-way-title { font-weight: 800; font-size: 1.15rem; }
+.hp2-way-desc { font-size: 0.9rem; line-height: 1.5; color: var(--ink-dim); }
+.hp2-way-played { font-size: 0.68rem; color: var(--ink); margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .hp2-tickets { grid-template-columns: 1fr; }
+  .hp2-ways { grid-template-columns: 1fr 1fr; }
+  .hp2-way:nth-child(2) { border-right: none; }
+  .hp2-way:nth-child(-n+2) { border-bottom: 1.5px solid var(--ink); }
+}
+@media (max-width: 700px) {
+  .home-overlay.hp2 { --hp-pad: 14px; padding: 0 var(--hp-pad); background: rgba(13,26,43,0.88); }
+  .hp2-hero { min-height: 0; padding: 30px 0 32px; }
+  .hp2-btn { flex: 1; height: 48px; padding: 0 14px; font-size: 0.92rem; }
+  .hp2-paper { padding-top: 28px; }
+  .hp2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .hp2-thumb { height: 84px; }
+  .hp2-h2 { font-size: 2.1rem; }
+}
+/* the homepage scrolls cream pages under the top bar: keep the bar solid navy there */
+@media (min-width: 701px) {
+  .app-shell.page-home .topbar { background: rgba(13,26,43,0.94); backdrop-filter: blur(8px); border-bottom: 1px solid #22344B; }
+}
+
+/* Cover → pages: the cream page is a sheet laid over the globe, with a stitched top edge like a passport */
+.hp2-hero { padding-bottom: 96px; }
+.hp2-paper {
+  position: relative; margin-top: -44px;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -22px 60px rgba(4, 10, 20, 0.45), 0 -1px 0 rgba(242,233,216,0.5);
+  padding-top: 56px;
+}
+.hp2-paper::before {   /* the stitching */
+  content: ''; position: absolute; left: 28px; right: 28px; top: 18px; height: 0; max-width: none;
+  border-top: 2px dashed rgba(27, 36, 51, 0.22);
+}
+.hp2-paper::after {    /* the page's own edge, a shade lighter */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px; max-width: none;
+  border-radius: 28px 28px 0 0; background: linear-gradient(180deg, #F7EEDC, rgba(239,228,207,0)); pointer-events: none;
+}
+@media (max-width: 700px) {
+  .hp2-hero { padding-bottom: 60px; }
+  .hp2-paper { margin-top: -28px; border-radius: 20px 20px 0 0; padding-top: 40px; }
+  .hp2-paper::after { border-radius: 20px 20px 0 0; }
+  .hp2-paper::before { left: 18px; right: 18px; top: 14px; }
+}
+/* the whole globe stays visible above the cream page */
+@media (min-width: 701px) {
+  .page-home .globe-pane { top: 64px; bottom: auto; height: calc(100vh - 300px); min-height: 360px; left: 40%; right: 0; }
+}
+
+/* The homepage cover is cream too: the globe sits on an old map, the top bar stays navy */
+.page-home .layout {
+  background:
+    repeating-linear-gradient(0deg, rgba(27,36,51,0.05) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(90deg, rgba(27,36,51,0.05) 0 1px, transparent 1px 96px),
+    #EFE4CF;
+}
+.page-home .layout::before, .page-home .layout::after { display: none; }
+.home-overlay.hp2 { background: none; }
+.hp2-title { color: #1B2433; }
+.hp2-sub { color: #4A4740; }
+.hp2-kicker { color: #C2501C; }
+.hp2-btn-line { color: #1B2433; border-color: #1B2433; }
+.hp2-btn-line:hover { background: rgba(27,36,51,0.06); }
+.hp2-paper { background: #F6EEDD; box-shadow: 0 -10px 40px rgba(27,36,51,0.12), 0 -1px 0 rgba(27,36,51,0.15); }
+.hp2-paper::after { background: linear-gradient(180deg, #FBF5E8, rgba(246,238,221,0)); }
+@media (max-width: 700px) {
+  .home-overlay.hp2 { background: rgba(239,228,207,0.82); }
+}
+/* the wordmark as the homepage title; the date sits over the day's tickets */
+.hp2-title { text-transform: none; }
+.hp2-title span { color: #E8622A; }
+.hp2-today { margin-top: 36px; display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 701px) {
+  .page-home .globe-pane { left: 46%; right: -2%; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Paper pages: the lists of games (Quiz Hub, the sections, the countries) in the
+   homepage's passport style. The colours are swapped through the variables, so
+   everything inside follows; then a few pieces get the ink-outlined card look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.quiz-shell.paper {
+  --bg: #EFE4CF; --surface: #FBF6EC; --surface2: #F1E6D1; --border: #1B2433;
+  --text: #1B2433; --text-dim: #5E5A52; --text-muted: #6B665C;
+  --accent: #E8622A; --on-accent: #0D1A2B; --ochre: #A9772C;
+  --font-display: 'Big Shoulders', 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Public Sans', 'Inter Variable', system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(27,36,51,0.04) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(90deg, rgba(27,36,51,0.04) 0 1px, transparent 1px 96px),
+    #EFE4CF;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+.quiz-shell.paper .quiz-content { background: none; }
+.quiz-shell.paper .quiz-nav-bar { background: #F6EEDD; border-bottom: 1.5px solid #1B2433; }
+.quiz-shell.paper :is(h1, h2, h3) { font-family: var(--font-display); }
+.quiz-shell.paper :is(.qh-title, .gs-title, .ch-title, .cp-title, h1) { text-transform: uppercase; font-weight: 900; letter-spacing: 0.005em; }
+
+/* paper pages: game cards with their drawing on top, ink outline, flat shadow on hover */
+.qh-tile .hp2-thumb { display: none; }
+.quiz-shell.paper .qh-tile { padding: 0 14px 12px; min-height: 0; border: 1.5px solid #1B2433; border-radius: 6px; background: #FBF6EC; gap: 5px; }
+.quiz-shell.paper .qh-tile::before { display: none; }
+.quiz-shell.paper .qh-tile .hp2-thumb { display: flex; height: 96px; margin: 0 -14px 6px; }
+.quiz-shell.paper .qh-tile-top { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.quiz-shell.paper .qh-tile:hover { transform: translate(-2px, -2px); border-color: #1B2433; box-shadow: 4px 4px 0 #1B2433; }
+.quiz-shell.paper .qh-tile-new { border-style: solid; }
+.quiz-shell.paper .qh-tile-new-badge { background: #FBF6EC; border: 2.5px solid #C2501C; color: #C2501C; border-radius: 4px; padding: 1px 7px; font: 600 0.68rem 'Plex Mono', monospace; letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-8deg); display: inline-block; }
+.quiz-shell.paper .qh-tile-rating { background: #FBF6EC; border: 1.5px solid #1B2433; border-radius: 4px; padding: 1px 6px; }
+.quiz-shell.paper .qh-tile-tag { font-family: 'Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.66rem; }
+/* headings: the poster font reads best in capitals */
+.quiz-shell.paper :is(h2, h3) { text-transform: uppercase; font-weight: 800; letter-spacing: 0.01em; }
+
+/* paper pages: light maps (a soft atlas, not the dark globe colours) */
+.quiz-shell.paper { --cpm-partial: #F2B84B; --cpm-done: #74C08F; --cpm-perfect: #C2501C; }
+.quiz-shell.paper .cpm-scroll { background: #CFDFE5; border: 1.5px solid #1B2433; border-radius: 6px; }
+.quiz-shell.paper .cpm-c { fill: #E2D8C3; stroke: rgba(27,36,51,0.22); stroke-width: 0.5; }
+.quiz-shell.paper .cpm-c.is-hover:not(.has-page) { fill: #D8CCB4; }
+.quiz-shell.paper .cpm-c.has-page { fill: #FBF6EC; stroke: #1B2433; stroke-width: 0.9; }
+.quiz-shell.paper .cpm-c.has-page.st-partial { fill: var(--cpm-partial); stroke: #1B2433; }
+.quiz-shell.paper .cpm-c.has-page.st-done { fill: var(--cpm-done); stroke: #1B2433; }
+.quiz-shell.paper .cpm-c.has-page.st-perfect { fill: var(--cpm-done); stroke: var(--cpm-perfect); stroke-width: 1.6; }
+.quiz-shell.paper .cpm-c.has-page.is-hover { filter: none; fill: #F6A27A; stroke: #1B2433; stroke-width: 1.3; }
+.quiz-shell.paper .cpm-ring { stroke: #C2501C; }
+.quiz-shell.paper .cpm-ring.is-hover { stroke: #1B2433; }
+.quiz-shell.paper .cpm-sw.st-none { background: #FBF6EC; box-shadow: inset 0 0 0 1.5px #1B2433; }
+.quiz-shell.paper .cpm-sw.st-soon { background: #E2D8C3; box-shadow: inset 0 0 0 1px rgba(27,36,51,0.3); }
+.quiz-shell.paper .cpm-sw.st-perfect { box-shadow: 0 0 0 2px var(--cpm-perfect); }
+.quiz-shell.paper .cpm-st-done { color: #2E7D57; }
+.quiz-shell.paper .cpm-st-partial { color: #A9772C; }
+.quiz-shell.paper .cpm-st-perfect { color: #C2501C; }
+
+.quiz-shell.paper .ctry-map-card { background: #EAF1EE; }
+.quiz-shell.paper .cmq-ctx path { fill: #E6DCC8; stroke: rgba(27,36,51,0.25); }
+.quiz-shell.paper .cmq-area { fill: #BFD8C1; stroke: #3F5E4A; stroke-width: 1; }
+.quiz-shell.paper .cmq-frame path { stroke: rgba(27,36,51,0.4); }
+.quiz-shell.paper .ctry-area.is-hover { fill: #F29B6E; stroke: #1B2433; }
+@media (hover: hover) { .quiz-shell.paper .ctry-area:hover { fill: #F29B6E; stroke: #1B2433; } }
+.quiz-shell.paper .cmq-label { fill: #1B2433; stroke: rgba(251,246,236,0.95); }
+
+/* the profile (passport) on the same paper: the burgundy cover and the visa pages stay as they are */
+.app-shell.page-profile {
+  background:
+    repeating-linear-gradient(0deg, rgba(27,36,51,0.04) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(90deg, rgba(27,36,51,0.04) 0 1px, transparent 1px 96px),
+    #EFE4CF;
+}
+.app-shell.page-profile .profile-page {
+  --bg: #EFE4CF; --surface: #FBF6EC; --surface2: #F1E6D1; --border: #1B2433;
+  --text: #1B2433; --text-dim: #5E5A52; --text-muted: #6B665C;
+  --accent: #E8622A; --on-accent: #0D1A2B; --ochre: #A9772C;
+  --font-body: 'Public Sans', 'Inter Variable', system-ui, sans-serif;
+  color: var(--text); font-family: var(--font-body);
+}
+/* the passport itself keeps its printed serif; only the page's own headings take the poster font */
+.app-shell.page-profile .profile-page .lb-head :is(h2, h3), .app-shell.page-profile .profile-page > section > :is(h2, h3) { font-family: 'Big Shoulders', var(--font-display); text-transform: uppercase; font-weight: 800; letter-spacing: 0.01em; }
+
+/* paper: the landform / city / river maps as a light atlas */
+.quiz-shell.paper .lfq-map-wrap { background: #CFDFE5; border: 1.5px solid #1B2433; border-radius: 6px; }
+.quiz-shell.paper .lfq-sea, .quiz-shell.paper .lfq-lake { fill: #CFDFE5; }
+.quiz-shell.paper .lfq-land { fill: #E6DCC8; }
+.quiz-shell.paper .lfq-border { stroke: rgba(27,36,51,0.22); }
+.quiz-shell.paper .lfq-item { fill: rgba(232,98,42,0.55); stroke: #A9461C; }
+.quiz-shell.paper .lfq-item.ok { fill: rgba(62,155,106,0.55); stroke: #2E7D57; }
+.quiz-shell.paper .lfq-item.hit { fill: #3E9B6A; stroke: #1F5F40; }
+.quiz-shell.paper .lfq-item.missed { fill: rgba(200,16,46,0.45); stroke: #A3122B; }
+.quiz-shell.paper .lfq-item.focus { fill: #F6C445; stroke: #1B2433; }
+.quiz-shell.paper .lfq-item.tinted { stroke: rgba(27,36,51,0.55); }
+.quiz-shell.paper .lfq-item.lfq-line { fill: none; stroke: #D9531E; }
+.quiz-shell.paper .lfq-item.lfq-line.ok, .quiz-shell.paper .lfq-item.lfq-line.hit { stroke: #2E7D57; }
+.quiz-shell.paper .lfq-item.lfq-line.missed { stroke: #C8102E; }
+.quiz-shell.paper .lfq-item.lfq-line.focus { stroke: #E9A400; }
+.quiz-shell.paper .lfq-ring { stroke: #D9531E; }
+.quiz-shell.paper .lfq-ring.ok, .quiz-shell.paper .lfq-ring.hit { stroke: #2E7D57; }
+.quiz-shell.paper .lfq-ring.missed { stroke: #C8102E; }
+.quiz-shell.paper .lfq-ring.focus { stroke: #E9A400; }
+.quiz-shell.paper .lfq-badge circle { fill: #FBF6EC; stroke: #1B2433; }
+.quiz-shell.paper .lfq-badge text { fill: #1B2433; }
+.quiz-shell.paper .lfq-badge.ok circle, .quiz-shell.paper .lfq-badge.hit circle { fill: #3E9B6A; stroke: #1F5F40; }
+.quiz-shell.paper .lfq-badge.ok text, .quiz-shell.paper .lfq-badge.hit text { fill: #FFF; }
+.quiz-shell.paper .lfq-badge.missed circle { fill: #C8102E; stroke: #7A0B1C; }
+.quiz-shell.paper .lfq-badge.missed text { fill: #FFF; }
+.quiz-shell.paper .lfq-badge.focus circle { fill: #F6C445; stroke: #1B2433; }
+/* the country-map quiz's states on the light map */
+.quiz-shell.paper .cmq-area.ok { fill: rgba(62,155,106,0.45); stroke: #2E7D57; }
+.quiz-shell.paper .cmq-area.hit { fill: #3E9B6A; stroke: #1F5F40; }
+.quiz-shell.paper .cmq-area.missed { fill: rgba(200,16,46,0.35); stroke: #A3122B; }
+.quiz-shell.paper .cmq-area.off { fill: #EFE7D6; stroke: rgba(27,36,51,0.3); }
+.quiz-shell.paper .cmq-label.missed { fill: #7A0B1C; }
+
+/* paper: right and wrong in darker inks, so they read on cream */
+.quiz-shell.paper { --green: #2E7D57; --red-ink: #B3122B; }
+.quiz-shell.paper :is(.tq-row.missed .tq-answer, .tq-cell.missed .tq-cell-answer, .tpq-slot.missed, .lfq-row.missed .lfq-num, .cmq-missed-note, .wd-error, .gg-missed, .gg-reveal .bad, .tf-last-bad, .tf-f, .qc-error, .fa-review-item small, .state-error .state-text, .state-error .state-icon) { color: var(--red-ink); }
+.quiz-shell.paper :is(.tf-last-ok, .tf-t, .gg-reveal .ok) { color: var(--green); }
+.quiz-shell.paper .tq-row.missed .tq-answer, .quiz-shell.paper .tpq-slot.missed { background: rgba(200,16,46,0.08); border-color: rgba(179,18,43,0.4); }
+.quiz-shell.paper .tq-cell.ok, .quiz-shell.paper .tq-cell.hit { border-color: rgba(46,125,87,0.5); background: rgba(62,155,106,0.12); }
+.quiz-shell.paper .tq-cell.hit { background: rgba(62,155,106,0.22); }
+.quiz-shell.paper .tq-row.ok .tq-answer, .quiz-shell.paper .tq-row.hit .tq-answer, .quiz-shell.paper .tpq-slot.ok { background: rgba(62,155,106,0.12); border-color: rgba(46,125,87,0.45); }
+.quiz-shell.paper .gs-chips-missed .gs-chip { color: var(--red-ink); border-color: rgba(179,18,43,0.4); background: rgba(200,16,46,0.07); }
+.quiz-shell.paper .gs-tab-missed.active { color: var(--red-ink); }
+.quiz-shell.paper .gg-chip.bad { color: var(--red-ink); }
+.quiz-shell.paper .tq-timer.danger { color: var(--red-ink); }
+.quiz-shell.paper .fa-flag-name { color: var(--text); }
+.quiz-shell.paper .qs-fever-cold { color: #2F6F9F; }
+.quiz-shell.paper .qs-fever-high { color: #A9772C; }
+.quiz-shell.paper .qs-fever-fire { color: #C2501C; }
+.quiz-shell.paper .hl-verdict.ok { color: var(--green); }
+.quiz-shell.paper .hl-verdict.bad { color: var(--red-ink); }
+
+/* ═══ Globe games on paper: the globe sits on the cream map, the panels are cream cards ═══ */
+.page-game .layout {
+  --bg: #EFE4CF; --surface: #FBF6EC; --surface2: #F1E6D1; --border: #1B2433;
+  --text: #1B2433; --text-dim: #5E5A52; --text-muted: #6B665C;
+  --accent: #E8622A; --on-accent: #0D1A2B; --ochre: #A9772C; --green: #2E7D57; --red-ink: #B3122B;
+  --font-body: 'Public Sans', 'Inter Variable', system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(27,36,51,0.05) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(90deg, rgba(27,36,51,0.05) 0 1px, transparent 1px 96px),
+    #EFE4CF;
+  color: var(--text); font-family: var(--font-body);
+}
+.page-game .layout::before, .page-game .layout::after { display: none; }
+/* the floating pieces over the globe become cream cards with an ink outline */
+.page-game :is(.panel.panel-float, .nrail, .nrail-fly, .globe-ctrl, .rules-hint-floating .rules-hint-btn, .ghud) {
+  background: rgba(251,246,236,0.94) !important; border: 1.5px solid #1B2433 !important;
+  box-shadow: 4px 4px 0 rgba(27,36,51,0.18) !important; color: #1B2433;
+}
+.page-game .nrail-fly { border-top: 3px solid var(--cat) !important; }
+.page-game .ghud-item { background: rgba(27,36,51,0.06); }
+.page-game .panel-float .panel-header h2 { font-family: 'Big Shoulders', var(--font-display); text-transform: uppercase; font-weight: 800; letter-spacing: 0.01em; }
+/* the top bar stays solid navy over the cream */
+@media (min-width: 701px) {
+  .app-shell.page-game .topbar { background: rgba(13,26,43,0.96); border-bottom: 1px solid #22344B; }
+}
+@media (max-width: 700px) {
+  .app-shell.page-game.is-mobile .panel.panel-float { background: rgba(251,246,236,0.98) !important; }
+}
+@media (max-width: 700px) {
+  .app-shell.page-game.is-mobile .sheet-handle { background: rgba(251,246,236,0.98); }
+  .app-shell.page-game.is-mobile .panel.panel-float { border-bottom: none !important; box-shadow: 0 -6px 24px rgba(27,36,51,0.18) !important; }
+}
+
+/* paper: the map zoom / reset buttons and the small labels over maps */
+.quiz-shell.paper :is(.lfq-zoom button, .dgq-zoom) {
+  background: #FBF6EC; color: #1B2433; border: 1.5px solid #1B2433; border-radius: 6px;
+  box-shadow: 2px 2px 0 rgba(27,36,51,0.2);
+}
+.quiz-shell.paper :is(.lfq-zoom button:hover:not(:disabled), .dgq-zoom:hover) { background: #F6EEDD; border-color: #1B2433; }
+.quiz-shell.paper .tpq-num { background: #FBF6EC; color: #1B2433; box-shadow: 0 0 0 1.5px #1B2433; }

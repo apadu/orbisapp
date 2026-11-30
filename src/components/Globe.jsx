@@ -207,6 +207,52 @@ const DISPLAY_MERGE = {
 }
 
 
+// ── The homepage globe: brighter sea and a colourful political map, like a desk globe ──
+const VIVID_LAND = ['#F4BC4C', '#EC7C4A', '#8FCF6A', '#F6DA68', '#DD8E58', '#B9E07C', '#F7A06A', '#EAB86A', '#A2D47E', '#F8C97C']
+function vividLand(name) {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return VIVID_LAND[h % VIVID_LAND.length]
+}
+/** '#5BD18B' → 'rgba(91,209,139,a)' (other colours pass through) */
+function withAlpha(c, a) {
+  const m = /^#([0-9a-f]{6})$/i.exec(c)
+  if (!m) return c
+  const n = parseInt(m[1], 16)
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`
+}
+function vividOcean(ctx, H) {
+  const g = ctx.createLinearGradient(0, 0, 0, H)
+  g.addColorStop(0.00, '#1F5A8A')
+  g.addColorStop(0.25, '#2B78B0')
+  g.addColorStop(0.50, '#3A93CC')
+  g.addColorStop(0.75, '#2B78B0')
+  g.addColorStop(1.00, '#1F5A8A')
+  return g
+}
+
+// ── The satellite-photo base for the game globe (NASA Blue Marble, public domain) ──
+let PHOTO = null
+const photoReady = typeof Image === 'undefined' ? Promise.resolve(null) : new Promise(res => {
+  const img = new Image()
+  img.onload = () => { PHOTO = img; res(img) }
+  img.onerror = () => res(null)
+  img.src = '/data/earth-photo.jpg'
+})
+// a hidden country (Blind Map) is painted with the sea's own gradient, the one baked into earth-photo.jpg
+// (#3B7FC4 at the equator → #2C5F9E at the poles, eased by |y|^1.6), so it can't be told apart
+function photoSea(ctx, H) {
+  const g = ctx.createLinearGradient(0, 0, 0, H)
+  const mid = [0x3B, 0x7F, 0xC4], pole = [0x2C, 0x5F, 0x9E]
+  for (let i = 0; i <= 20; i++) {
+    const y = i / 20, t = Math.abs(y * 2 - 1) ** 1.6
+    const c = mid.map((m, k) => Math.round(m * (1 - t) + pole[k] * t))
+    g.addColorStop(y, `rgb(${c[0]},${c[1]},${c[2]})`)
+  }
+  return g
+}
+const CLEAR = 'rgba(0,0,0,0)'
+
 const PATH_CACHE = new WeakMap()   // feature → Path2D in canvas pixels
 function projectedPath(feature, proj) {
   let p = PATH_CACHE.get(feature)
@@ -219,7 +265,8 @@ function projectedPath(feature, proj) {
 }
 
 // ─── Draw all countries + tiny-country markers onto an offscreen canvas ──────
-function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highlightedName, missedSet, locateMarker, hiddenSet, soloMode, locateCorrectMarker, overlay) {
+function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highlightedName, missedSet, locateMarker, hiddenSet, soloMode, locateCorrectMarker, overlay, vivid = false) {
+  const photo = !vivid && !soloMode && PHOTO
   const ctx = canvas.getContext('2d')
   ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0)
   const proj = geoEquirectangular()
@@ -233,13 +280,13 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
 
   // Ocean — vertical gradient (deep at the poles). Hidden countries are filled
   // with this same gradient object, so they stay pixel-identical to the sea.
-  const OCEAN = oceanGradient(ctx, CANVAS_H)
-  ctx.fillStyle = OCEAN
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  const OCEAN = photo ? photoSea(ctx, CANVAS_H) : vivid ? vividOcean(ctx, CANVAS_H) : oceanGradient(ctx, CANVAS_H)
+  if (photo) ctx.drawImage(PHOTO, 0, 0, CANVAS_W, CANVAS_H)
+  else { ctx.fillStyle = OCEAN; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H) }
 
   // ── Arctic ice cap (gradient band at top of equirectangular canvas) ────────
   // Skipped in soloMode so the blank-map games don't show a white polar glow
-  if (!soloMode) {
+  if (!soloMode && !photo) {
     const arcticY = (90 - 72) / 180 * CANVAS_H
     const arcticGrad = ctx.createLinearGradient(0, 0, 0, arcticY)
     arcticGrad.addColorStop(0,   'rgba(220,240,255,0.96)')
@@ -272,7 +319,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
     return inHiddenSet(name) ||
       (soloMode && !guessed && name !== highlightedName && !missedSet?.has(name) && !(gameWon && name === mysteryName))
   }
-  for (const [width, color] of [[14, SHALLOW_OUTER], [6, SHALLOW_INNER]]) {
+  for (const [width, color] of photo ? [] : [[14, SHALLOW_OUTER], [6, SHALLOW_INNER]]) {
     ctx.lineWidth = width
     ctx.strokeStyle = color
     ctx.lineJoin = 'round'
@@ -301,7 +348,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
 
     // Antarctica: solid white landmass, no game logic — not drawn at all on the empty globe
     if (name === 'Antarctica') {
-      if (soloMode) continue
+      if (soloMode || photo) continue
       begin()
       path(feature)
       ctx.fillStyle = '#ffffff'
@@ -333,7 +380,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
     } else if (missedSet?.has(name) || (linkedName && missedSet?.has(linkedName))) {
       fillStyle = '#ef4444'
     } else {
-      fillStyle = landColor(name)
+      fillStyle = photo ? CLEAR : vivid ? vividLand(name) : landColor(name)
     }
 
     // Fill: combined path includes merged territories (no internal border visible)
@@ -343,15 +390,15 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
       for (const mf of mergedFeatures[name]) path(mf)
       hostFillColors[name] = fillStyle
     }
-    ctx.fillStyle = fillStyle
+    ctx.fillStyle = photo && fillStyle !== CLEAR && fillStyle !== OCEAN ? withAlpha(fillStyle, 0.82) : fillStyle
     ctx.fill(cur)
 
     // Stroke: host polygon ONLY — avoids drawing the shared edge with merged territory
     // Ocean-colored countries get an ocean stroke so borders are invisible too
     begin()
     path(feature)
-    ctx.strokeStyle = fillStyle === OCEAN ? OCEAN : '#071a42'
-    ctx.lineWidth = 0.7
+    ctx.strokeStyle = fillStyle === OCEAN ? OCEAN : photo ? 'rgba(255,255,255,0.55)' : vivid ? '#5A4630' : '#071a42'
+    ctx.lineWidth = photo ? 0.9 : 0.7
     ctx.stroke(cur)
   }
 
@@ -369,6 +416,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
   //     only the external half of the stroke is visible, but at 2× width that
   //     half equals a normal 0.7px border
   for (const [hostName, fillColor] of Object.entries(hostFillColors)) {
+    if (fillColor === CLEAR) continue
     const hostFeature = countries.find(f => f.properties.NAME === hostName)
     const mfs = mergedFeatures[hostName]
     if (!hostFeature || !mfs) continue
@@ -601,7 +649,7 @@ function drawOverlay(ctx, { lines = [], pins = [] }) {
 }
 
 // ─── Globe Component ─────────────────────────────────────────────────────────
-export default function Globe({ countries, guesses, mystery, gameWon, highlighted, missed, onGlobeClick, locateMarker, locateCorrectMarker, spinEnabled = true, hiddenCountries, soloMode, flyToFeature, overlay, flyToPoint, confirmTap = true }) {
+export default function Globe({ countries, guesses, mystery, gameWon, highlighted, missed, onGlobeClick, locateMarker, locateCorrectMarker, spinEnabled = true, hiddenCountries, soloMode, flyToFeature, overlay, flyToPoint, confirmTap = true, vivid = false }) {
   const mountRef  = useRef(null)
   const rendRef   = useRef(null)
   const sphereRef = useRef(null)
@@ -619,6 +667,8 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
   const flyTarget  = useRef(null) // { y, x } target rotation in radians
   const camTargetZ = useRef(null) // smooth camera zoom target
   const touch = useRef({ x: 0, y: 0, t: 0, moved: false, pinch: null })
+  const [photoOn, setPhotoOn] = useState(!!PHOTO)   // the satellite base has loaded
+  useEffect(() => { if (!PHOTO) photoReady.then(img => { if (img) setPhotoOn(true) }) }, [])
   const [noGL, setNoGL] = useState(false)            // the browser can't draw 3D (WebGL off or unavailable)
   const [pending, setPending] = useState(null)          // { lon, lat } waiting for confirmation
   useEffect(() => { setPending(null) }, [onGlobeClick])  // new round / game → drop it
@@ -662,7 +712,7 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     texture.minFilter = SMALL_SCREEN ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter
     texture.generateMipmaps = !SMALL_SCREEN
     texRef.current = texture
-    redrawTexture(offscreen, countries, {}, null, false, null)
+    redrawTexture(offscreen, countries, {}, null, false, null, undefined, undefined, undefined, undefined, undefined, undefined, vivid)
     texture.needsUpdate = true
 
     const sphere = new THREE.Mesh(
@@ -675,6 +725,9 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     addAtmosphere(scene)
 
     addLights(scene)
+    // a brighter, more even light: the whole globe stays readable, not just the sunny side
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55))
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe8f2, 0.35))
 
     // Starfield
     const starPos = new Float32Array(3000 * 3)
@@ -757,12 +810,12 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     // Coalesce bursts of state changes (e.g. several answers in one tick) into one redraw per frame
     const raf = requestAnimationFrame(() => {
       if (!canvasRef.current || !texRef.current) return
-      redrawTexture(canvasRef.current, countries, guessMap, mystery?.properties?.NAME, gameWon, highlighted?.properties?.NAME ?? null, missedSet, pending && !overlay ? pending : locateMarker, hiddenCountries, soloMode, locateCorrectMarker, drawOverlayMerged)
+      redrawTexture(canvasRef.current, countries, guessMap, mystery?.properties?.NAME, gameWon, highlighted?.properties?.NAME ?? null, missedSet, pending && !overlay ? pending : locateMarker, hiddenCountries, soloMode, locateCorrectMarker, drawOverlayMerged, vivid)
       texRef.current.needsUpdate = true
       sigRef.current = { sig, countries, locateMarker, locateCorrectMarker, overlay: drawOverlayMerged, pending }
     })
     return () => cancelAnimationFrame(raf)
-  }, [guesses, mystery, gameWon, countries, highlighted, missed, locateMarker, locateCorrectMarker, hiddenCountries, soloMode, drawOverlayMerged, pending])
+  }, [guesses, mystery, gameWon, countries, highlighted, missed, locateMarker, locateCorrectMarker, hiddenCountries, soloMode, drawOverlayMerged, pending, vivid, photoOn])
 
   // ── Fly to an arbitrary point { lon, lat, zoom? } ───────────────────────
   useEffect(() => {

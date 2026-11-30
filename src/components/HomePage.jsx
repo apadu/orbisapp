@@ -1,22 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
-import { QUIZ_ITEMS, QuizTile, summarize } from './QuizHub'
+import { QUIZ_ITEMS, QUIZ_CATEGORIES, summarize } from './QuizHub'
+import HomeThumb from './HomeThumb'
+import { isNewGame } from '../utils/gameTags'
 import { COUNTRY_PAGE_IDS } from '../data/countryPages'
-import { useAuth } from '../auth/AuthContext'
 import { loadResults, subscribeResults } from '../utils/results'
-import { gameMeta } from '../utils/gameCatalog'
+import { gameMeta, GAME_CATALOG } from '../utils/gameCatalog'
 import { dailyNumber, dailyQuizFor } from '../quizzes/daily'
 import { gridNumber } from '../quizzes/countryGrid'
 import { useQuizOverview } from '../utils/quizOverview'
-import Icon from './Icon'
 import { InfoLinks } from './InfoPage'
 import AccountNudge from './AccountNudge'
-import { t, continentName } from '../i18n'
+import { t, continentName, locale } from '../i18n'
 
 import { GLOBE_ROWS as ROWS, GAME_GROUPS, gamesOfTheDay, randomGame, groupOf } from '../utils/gameRegistry'
 
 // First visit: four easy ways in (replaced by the most played quizzes once there's data)
 const STARTERS = ['flag', 'capital', 'mystery', 'tripoints-1']
 const tileItem = (id) => QUIZ_ITEMS.find(q => q.id === id) ?? { id, label: gameMeta(id).label }
+
+/** The small label under a card's name: the quiz category, or the section */
+const subOf = (id) => {
+  const q = QUIZ_ITEMS.find(x => x.id === id)
+  if (q) return QUIZ_CATEGORIES.find(c => c.id === q.cat)?.label ?? ''
+  return GAME_GROUPS.find(g => g.id === groupOf(id))?.short ?? ''
+}
 
 function useResults() {
   const [results, setResults] = useState(loadResults)
@@ -25,7 +32,6 @@ function useResults() {
 }
 
 export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
-  const auth = useAuth()
   const results = useResults()
   const stats = useMemo(() => summarize(results), [results])
 
@@ -35,12 +41,11 @@ export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
       : ROWS.filter(r => g.rows?.includes(r.id)).flatMap(r => r.items.map(i => i.id))
     return ['globe', 'nameall', 'quizzes', 'countries'].map(id => {
       const g = GAME_GROUPS.find(x => x.id === id)
-      if (id === 'countries') return { ...g, count: t('{n} countries', { n: COUNTRY_PAGE_IDS.size }), total: 0 }
+      if (id === 'countries') return { ...g, num: COUNTRY_PAGE_IDS.size, total: 0 }
       const list = ids(g)
-      return { ...g, count: t('{n} games', { n: list.length }), total: list.length, played: list.filter(m => stats[m]).length }
+      return { ...g, num: list.length, total: list.length, played: list.filter(m => stats[m]).length }
     })
   }, [stats])
-  const name = auth.profile?.username
   const isNew = results.length === 0
 
   const recent = useMemo(() => {
@@ -65,111 +70,134 @@ export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
     return [...new Set([...popular, ...STARTERS])].slice(0, 4)
   }, [isNew, recent, overview])
 
+  const playsWeek = useMemo(() => Object.values(overview).reduce((n, o) => n + (o?.playsWeek ?? 0), 0), [overview])
+  const dateLabel = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
+
+  // a game's best result, for the cards of games already played
+  const bestOf = (id) => {
+    const st = stats[id]
+    if (!st) return null
+    const unit = GAME_CATALOG[id]?.unit
+    return unit ? `${st.best} ${unit.toLowerCase()}` : `${st.bestCorrect}/${st.bestTotal}`
+  }
+  const card = (id, label, sub, i = 0) => (
+    <button key={id} className="hp2-card" style={{ animationDelay: `${0.03 + i * 0.03}s` }} onClick={() => onSelectMode(id)}>
+      <HomeThumb id={id} />
+      <span className="hp2-card-body">
+        <span className="hp2-card-name">{label}</span>
+        <span className="hp2-card-meta">
+          <span className="hp2-mono">{sub}</span>
+          {bestOf(id) && <span className="hp2-mono hp2-card-best">{t('Best')} {bestOf(id)}</span>}
+        </span>
+      </span>
+      {!stats[id] && isNewGame(id) && <span className="hp2-ink">{t('New')}</span>}
+    </button>
+  )
+
   return (
-    <div className="home-overlay hp">
-      {/* ── Hero: one clear first step ── */}
-      <section className="hp-hero">
-        <div className="hp-hero-text">
-          <p className="hp-greet">
-            {name ? t('Welcome back, {name}', { name: name }) : isNew ? t('Welcome to GeoFeverr') : t('Welcome back, explorer')}
-          </p>
-          <h1 className="hp-title">{t('Geography fever.')}<br /><span>{t('No cure.')}</span></h1>
-          <p className="hp-tagline">{t('Play your way around the world: collect stamps and visas, and see how many countries you can conquer.')}</p>
-          <div className="hp-ctas">
-            <button className="hp-cta-primary" onClick={() => onSelectMode('mystery')}>
-              {t('Guess the Mystery Country')} <Icon name="arrow" size={18} />
+    <div className="home-overlay hp hp2">
+      {/* ── Hero: the passport cover, over the globe ── */}
+      <section className="hp2-hero">
+        <div className="hp2-hero-text">
+          <h1 className="hp2-title">Geo<span>Feverr</span></h1>
+          <p className="hp2-sub">{t('Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport.')}</p>
+          {/* today's two games, a little apart from the intro, under their date */}
+          <div className="hp2-today">
+          <span className="hp2-mono hp2-kicker">{t('Daily Fever')} № {dailyInfo?.day ?? today} · {dateLabel}</span>
+          <div className="hp2-ctas">
+            <button className="hp2-btn hp2-btn-main" onClick={onDailyQuiz}>
+              {dailyPlayed ? t('Today\'s fever: {s}', { s: `${dailyPlayed.correct}/${dailyPlayed.total}` }) : t('Play today\'s quiz')}
             </button>
-            <button className="hp-cta-secondary" onClick={onDailyQuiz}>
-              {dailyPlayed ? <><Icon name="check" size={18} /> {t('Today\'s fever: {s}', { s: `${dailyPlayed.correct}/${dailyPlayed.total}` })}</> : <><Icon name="calendar" size={18} /> {t('Daily Fever')}</>}
-            </button>
+            <button className="hp2-btn hp2-btn-line" onClick={() => onSelectMode('mystery')}>{t('Guess the mystery country')}</button>
           </div>
-          {dailyInfo && (
-            <p className="hp-daily-line">
-              <span className="hp-daily-num">{t('Daily Fever')} #{dailyInfo.day}</span>
-              {dailyInfo.title}{dailyInfo.region !== 'World' ? ` · ${continentName(dailyInfo.region)}` : ''}
-            </p>
-          )}
-          <div className="hp-cards">
-          {/* Multiplayer: a compact card under the main buttons */}
-          <button className="hp-duel" onClick={() => onSelectMode('duel')}>
-            <span className="hp-duel-icon"><Icon name="people" size={20} /></span>
-            <span className="hp-duel-body">
-              <span className="hp-duel-kicker">{t('Play with friends')} <span className="hp-duel-new">{t('New')}</span></span>
-              <span className="hp-duel-title">{t('Don\'t Say What I Say')}</span>
-            </span>
-            <Icon name="arrow" size={16} />
-          </button>
-          {/* The daily Country Grid */}
-          <button className="hp-duel hp-grid" onClick={() => onSelectMode('country-grid')}>
-            <span className="hp-duel-icon"><Icon name="grid" size={20} /></span>
-            <span className="hp-duel-body">
-              <span className="hp-duel-kicker">{t('Country Grid')} #{gridDay} {!gridPlayed && <span className="hp-duel-new">{t('New')}</span>}</span>
-              <span className="hp-duel-title">{gridPlayed ? t('Today: {s}', { s: `${gridPlayed.correct}/9` }) : t('Play today\'s grid')}</span>
-            </span>
-            {gridPlayed ? <Icon name="check" size={16} /> : <Icon name="arrow" size={16} />}
-          </button>
           </div>
         </div>
       </section>
 
-      <AccountNudge />
+      <div className="hp2-paper">
+        <AccountNudge />
 
-      {/* ── Start here / Continue ── */}
-      {picks.length > 0 && (
-        <section className="hp-picks">
-          <div className="hp-picks-head">
-            <h2>{isNew ? t('Start here') : t('Continue playing')}</h2>
-            <button className="pp-link" onClick={() => onSelectMode('quiz-hub')}>{t('All quizzes →')}</button>
+        {/* ── Today: three tickets ── */}
+        <section className="hp2-tickets">
+          <button className="hp2-ticket" onClick={onDailyQuiz}>
+            <span className="hp2-ticket-body">
+              <span className="hp2-mono hp2-ticket-kicker">{t('Daily Fever')} № {dailyInfo?.day ?? today}</span>
+              <span className="hp2-ticket-title">{dailyInfo ? dailyInfo.title + (dailyInfo.region !== 'World' ? ` · ${continentName(dailyInfo.region)}` : '') : t('Daily Fever')}</span>
+              <span className="hp2-ticket-desc">{t('One try a day. The same quiz for everyone.')}</span>
+            </span>
+            <span className="hp2-ticket-stub"><span className="hp2-mono">{dailyPlayed ? `✓ ${dailyPlayed.correct}/${dailyPlayed.total}` : t('Play →')}</span></span>
+          </button>
+
+          <button className="hp2-ticket" onClick={() => onSelectMode('country-grid')}>
+            <span className="hp2-ticket-body">
+              <span className="hp2-mono hp2-ticket-kicker">{t('Country Grid')} № {gridDay}</span>
+              <span className="hp2-ticket-title">{gridPlayed ? t('Today: {s}', { s: `${gridPlayed.correct}/9` }) : t('Fill today\'s grid')}</span>
+              <span className="hp2-ticket-desc">{t('9 squares. One country in each.')}</span>
+            </span>
+            <span className="hp2-ticket-stub">
+              <span className="hp2-minigrid" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, i) => <span key={i} className={gridPlayed ? (i < gridPlayed.correct ? 'on' : '') : [0, 1, 4, 6].includes(i) ? 'on' : ''} />)}
+              </span>
+            </span>
+            {!gridPlayed && <span className="hp2-ink hp2-ink-ticket">{t('New')}</span>}
+          </button>
+
+          <button className="hp2-ticket hp2-ticket-dark" onClick={() => onSelectMode('duel')}>
+            <span className="hp2-ticket-body">
+              <span className="hp2-mono hp2-ticket-kicker">{t('Play with friends')}</span>
+              <span className="hp2-ticket-title">{t('Don\'t Say What I Say')}</span>
+              <span className="hp2-ticket-desc">{t('Name a country nobody else names.')}</span>
+            </span>
+            <span className="hp2-ticket-stub"><span className="hp2-mono">{t('Play →')}</span></span>
+          </button>
+        </section>
+        {playsWeek > 0 && (
+          <p className="hp2-mono hp2-activity"><strong>{playsWeek.toLocaleString(locale)}</strong> {t('games played this week')}</p>
+        )}
+
+        {/* ── Start here / Continue ── */}
+        {picks.length > 0 && (
+          <section className="hp2-block">
+            <div className="hp2-head">
+              <h2 className="hp2-h2">{isNew ? t('Start here') : t('Continue playing')}</h2>
+              <button className="hp2-link" onClick={() => onSelectMode('quiz-hub')}>{t('All quizzes →')}</button>
+            </div>
+            <div className="hp2-grid">
+              {picks.map((id, i) => card(id, tileItem(id).label, subOf(id), i))}
+            </div>
+          </section>
+        )}
+
+        {/* ── Games of the day: ten picks, the same for everyone today ── */}
+        <section className="hp2-block">
+          <div className="hp2-head">
+            <h2 className="hp2-h2">{t('Games of the day')}</h2>
+            <button className="hp2-link" onClick={() => { const g = randomGame(); if (g) onSelectMode(g.id) }}>{t('Surprise me →')}</button>
           </div>
-          <div className="qh-grid hp-picks-grid">
-            {picks.map(id => <QuizTile key={id} item={tileItem(id)} st={stats[id]} onSelect={onSelectMode} rating={overview[id]} />)}
+          <div className="hp2-grid">
+            {todaysGames.map((g, i) => card(g.id, g.label, g.sub ?? GAME_GROUPS.find(x => x.id === g.group)?.short ?? '', i))}
           </div>
         </section>
-      )}
 
-      {/* ── Games of the day: ten picks, the same for everyone today ── */}
-      <section className="hp-today">
-        <div className="hp-picks-head">
-          <h2>{t('Games of the day')}</h2>
-          <button className="hp-random-btn" onClick={() => { const g = randomGame(); if (g) onSelectMode(g.id) }}>
-            <Icon name="dice" size={16} /> {t('Surprise me')}
-          </button>
-        </div>
-        <div className="hp-today-grid">
-          {todaysGames.map((g, i) => {
-            const sec = GAME_GROUPS.find(x => x.id === g.group)
-            return (
-              <button key={g.id} className="hp-today-card" style={{ '--cat': sec?.color, animationDelay: `${0.03 + i * 0.03}s` }} onClick={() => onSelectMode(g.id)}>
-                <span className="hp-today-body">
-                  <span className="hp-today-name">{g.label}</span>
-                  <span className="hp-today-sec">{g.sub ?? sec?.short ?? ''}</span>
-                </span>
+        {/* ── Four ways to play ── */}
+        <section className="hp2-block">
+          <h2 className="hp2-h2">{t('Four ways to play')}</h2>
+          <div className="hp2-ways">
+            {sections.map(sec => (
+              <button key={sec.id} className="hp2-way" onClick={() => onSelectMode(sec.page)}>
+                <span className="hp2-way-num">{sec.num}</span>
+                <span className="hp2-way-title">{sec.label}</span>
+                <span className="hp2-way-desc">{sec.desc}</span>
+                {sec.total > 0 && sec.played > 0 && (
+                  <span className="hp2-mono hp2-way-played">{t('{played}/{n} played', { played: sec.played, n: sec.total })}</span>
+                )}
               </button>
-            )
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
 
-      {/* ── The four sections ── */}
-      <section className="hp-sections" aria-label={t('Sections')}>
-        {sections.map((sec, i) => (
-          <button key={sec.id} className="hp-sec" style={{ '--cat': sec.color, animationDelay: `${0.05 + i * 0.06}s` }} onClick={() => onSelectMode(sec.page)}>
-            <span className="hp-sec-top">
-              <span className="hp-sec-count">{sec.count}</span>
-            </span>
-            <span className="hp-sec-title">{sec.label}</span>
-            <span className="hp-sec-desc">{sec.desc}</span>
-            {sec.total > 0 && sec.played > 0 && (
-              <span className="hp-sec-progress">
-                <span className="hp-sec-bar"><span style={{ width: `${(sec.played / sec.total) * 100}%` }} /></span>
-                <span className="hp-sec-played">{t('{played}/{n} played', { played: sec.played, n: sec.total })}</span>
-              </span>
-            )}
-          </button>
-        ))}
-      </section>
-
-      {onOpenInfo && <InfoLinks onOpen={onOpenInfo} />}
+        {onOpenInfo && <InfoLinks onOpen={onOpenInfo} />}
+      </div>
     </div>
   )
 }

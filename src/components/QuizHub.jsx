@@ -9,6 +9,7 @@ import Icon from './Icon'
 import { TRIPOINT_QUIZZES } from '../quizzes/tripointQuizzes'
 import { useQuizOverview, rankScore } from '../utils/quizOverview'
 import StateNote from './StateNote'
+import HomeThumb from './HomeThumb'
 
 // ── Catalogue ──────────────────────────────────────────────────────────────
 /** Families of categories: how the category tabs are grouped */
@@ -582,6 +583,7 @@ export function QuizTile({ item, st, onSelect, rating = null }) {
   const fresh = !st && isNewGame(item.id)
   return (
     <button className={`qh-tile${fresh ? ' qh-tile-new' : ''}`} onClick={() => onSelect(item.id)}>
+      <HomeThumb id={item.id} />
       <span className="qh-tile-top">
         {rating?.ratings > 0 ? <span className="qh-tile-rating" title={t(rating.ratings === 1 ? '{r} average · 1 rating' : '{r} average · {n} ratings', { r: rating.rating.toLocaleString(locale), n: rating.ratings })}>★ {rating.rating.toLocaleString(locale, { maximumFractionDigits: 1 })}</span>
           : fresh && <span className="qh-tile-new-badge">{t('New')}</span>}
@@ -618,6 +620,7 @@ function VariantTile({ group, stats, onSelect }) {
   return (
     <div className={`qh-tile qh-variant${fresh ? ' qh-tile-new' : ''}`} role="button" tabIndex={0}
       onClick={() => onSelect(pick)} onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) onSelect(pick) }}>
+      <HomeThumb id={pick} />
       <span className="qh-tile-top">
         {fresh && <span className="qh-tile-new-badge">{t('New')}</span>}
       </span>

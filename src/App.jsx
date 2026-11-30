@@ -1222,7 +1222,7 @@ export default function App() {
 
       {/* ── Quiz page (no globe) ── */}
       {page === 'quiz' && (
-        <div className="quiz-shell">
+        <div className="quiz-shell paper">
           <div className={`quiz-nav-bar${!QUIZ_MODES.has(mode) || SECTION_PAGES.has(mode) ? ' top-level' : ''}`}>
             {/* Lists of games: back one level (a game has "✕ Leave" in the top bar instead) */}
             {!playing && (
@@ -1371,6 +1371,7 @@ export default function App() {
               guesses={EMPTY_LIST}
               missed={EMPTY_LIST}
               spinEnabled={globeSpin}
+              vivid={page === 'home'}
             />
           ) : mode === 'seas' ? (
             <HydroGlobe
