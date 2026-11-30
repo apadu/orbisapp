@@ -5,7 +5,7 @@
  *  • /data, /flags, /icons → served from the saved copy, refreshed in the background
  *  • everything else (Supabase, other sites) → straight to the network, never saved
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 // (responses are matched by address only: ignoreVary, so a preloaded copy still counts)
 const CORE = `geofeverr-core-${VERSION}`
 const RUNTIME = `geofeverr-runtime-${VERSION}`

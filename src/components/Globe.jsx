@@ -237,7 +237,7 @@ const photoReady = typeof Image === 'undefined' ? Promise.resolve(null) : new Pr
   const img = new Image()
   img.onload = () => { PHOTO = img; res(img) }
   img.onerror = () => res(null)
-  img.src = '/data/earth-photo.jpg'
+  img.src = '/data/earth-photo-2.jpg'
 })
 // a hidden country (Blind Map) is painted with the sea's own gradient, the one baked into earth-photo.jpg
 // (#3B7FC4 at the equator → #2C5F9E at the poles, eased by |y|^1.6), so it can't be told apart

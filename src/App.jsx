@@ -1371,7 +1371,6 @@ export default function App() {
               guesses={EMPTY_LIST}
               missed={EMPTY_LIST}
               spinEnabled={globeSpin}
-              vivid={page === 'home'}
             />
           ) : mode === 'seas' ? (
             <HydroGlobe
