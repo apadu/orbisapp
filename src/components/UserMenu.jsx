@@ -50,7 +50,7 @@ export default function UserMenu({ displayName, onProfile, onOpenInfo }) {
       </button>
 
       {!auth.user && auth.backendEnabled && (
-        <button className="um-signin" onClick={auth.openAuth}>{t('Sign in')}</button>
+        <button className="um-signin" onClick={auth.openAuth} aria-label={t('Sign in')}><span className="um-signin-long">{t('Sign in')}</span><span className="um-signin-short">{t('Sign in (short)') === 'Sign in (short)' ? t('Sign in') : t('Sign in (short)')}</span></button>
       )}
 
       <button className={`um-avatar${open ? ' open' : ''}`} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}>

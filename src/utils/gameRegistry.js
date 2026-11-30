@@ -21,6 +21,7 @@ export const GLOBE_ROWS = [
   {
     id: 'challenges', label: t('Globe challenges'), icon: '🎯', color: '#E2B65C',
     items: [
+      { id: 'conquest',  icon: '🏴', label: t('World Conquest'),  desc: t('2–6 players, one globe. Name countries to paint them in your colour: the biggest empire wins.') },
       { id: 'mystery',   icon: '🔍', label: t('Mystery Country'), desc: t('One hidden country. Every wrong guess tells you how far and which way.') },
       { id: 'silhouette',   icon: '🌀', label: t('Silhouette Spin'), desc: t('Just the outline. The clock shrinks with every right answer.') },
       { id: 'capital-drop', icon: '📍', label: t('Capital Drop'),    desc: t('Pin 10 capitals on the globe. Land within 25 km for a perfect 1000.') },
@@ -103,7 +104,7 @@ export const groupOf = (id) => ALL_GAMES.find(x => x.id === id)?.group ?? null
 
 // ── Random picks ────────────────────────────────────────────────────────────
 // Every game you can jump into: not the Daily Fever (one attempt a day) and not the section pages
-const NOT_RANDOM = new Set(['daily-quiz', 'country-grid', 'quiz-hub', ...GAME_GROUPS.map(g => g.page)])
+const NOT_RANDOM = new Set(['daily-quiz', 'country-grid', 'quiz-hub', 'conquest', ...GAME_GROUPS.map(g => g.page)])
 export const playableGames = () => ALL_GAMES.filter(g => !NOT_RANDOM.has(g.id))
 
 // "Surprise me" picks a quiz from the Quiz Hub: not the globe games, not the Countries section

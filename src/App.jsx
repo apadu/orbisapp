@@ -62,6 +62,7 @@ const CapitalDropPanel = lazy(() => import('./components/CapitalDropPanel'))
 const LandmarkDropPanel = lazy(() => import('./components/LandmarkDropPanel'))
 const AntipodePanel = lazy(() => import('./components/AntipodePanel'))
 const DistancePanel = lazy(() => import('./components/DistancePanel'))
+const ConquestPanel = lazy(() => import('./components/ConquestPanel'))
 const LineUpPanel = lazy(() => import('./components/LineUpPanel'))
 const TimeZonesPanel = lazy(() => import('./components/TimeZonesPanel'))
 const NameAllCapitalsPanel = lazy(() => import('./components/NameAllCapitalsPanel'))
@@ -168,7 +169,7 @@ const QUIZ_MODES = new Set([
 ])
 
 // Globe games that drive the globe through one generic "extras" object (see onGlobe)
-const EXTRA_GLOBE_MODES = new Set(['silhouette', 'capital-drop', 'landmark-drop', 'antipodes', 'distance', 'line-up', 'time-zones'])
+const EXTRA_GLOBE_MODES = new Set(['silhouette', 'capital-drop', 'landmark-drop', 'antipodes', 'distance', 'line-up', 'time-zones', 'conquest'])
 const NO_EXTRAS = {}
 const EMPTY_LIST = []
 
@@ -1616,6 +1617,7 @@ export default function App() {
         {mode === 'landmark-drop' && <LandmarkDropPanel onGlobe={onGlobe} />}
         {mode === 'antipodes'    && <AntipodePanel onGlobe={onGlobe} />}
         {mode === 'distance'     && <DistancePanel onGlobe={onGlobe} />}
+        {mode === 'conquest'     && <ConquestPanel gameCountries={gameCountries} onGlobe={onGlobe} />}
         {mode === 'line-up'      && <LineUpPanel      gameCountries={gameCountries} onGlobe={onGlobe} />}
         {mode === 'time-zones'   && <TimeZonesPanel   gameCountries={gameCountries} onGlobe={onGlobe} />}
         {mode === 'missing' && (

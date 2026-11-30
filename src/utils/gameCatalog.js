@@ -18,6 +18,7 @@ export const GAME_CATALOG = {
   'landmark-drop':       { label: t('Landmark Drop'),     icon: '🗽', cat: 'globe', unit: t('Points') },
   antipodes:             { label: t('Antipodes'),         icon: '🔄', cat: 'globe', unit: t('Points') },
   distance:              { label: t('How Far?'),          icon: '📏', cat: 'globe', unit: t('Points') },
+  conquest:              { label: t('World Conquest'),    icon: '🏴', cat: 'globe', unit: t('Countries') },
   'line-up':             { label: t('Line Up'),           icon: '📐', cat: 'globe', unit: t('Found') },
   'time-zones':          { label: t('Time Zones'),        icon: '🕰️', cat: 'globe', unit: t('Correct') },
   // Name All

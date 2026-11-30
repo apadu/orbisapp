@@ -5,7 +5,7 @@ test('home page loads without errors', async ({ page }) => {
   const errors = await setup(page)
   await page.goto('/')
   await expect(page.locator('h1').first()).toBeVisible()
-  await expect(page.locator('.hp2-ticket')).toHaveCount(3)   // daily quiz, grid, duel
+  await expect(page.locator('.hp2-ticket')).toHaveCount(4)   // daily quiz, grid, duel, conquest
   await expect(page.locator('.hp2-card').first()).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -96,5 +96,47 @@ test("Don't Say What I Say: a whole match between two players", async ({ browser
   await round('Atlantida', 'Spania')                              // A is out
   await expect(B.locator('.duel-over h2')).toContainText('Ai câștigat')
   await expect(A.locator('.duel-over h2')).toContainText('Maria')
+  await second.close()
+})
+
+test('World Conquest: a signed-in host, a guest joins with a name of their own', async ({ browser, playwright }) => {
+  test.setTimeout(120_000)
+  const realtime = createRealtime()
+  const second = await playwright.chromium.launch()
+  const player = async (url, br, { account, guest } = {}) => {
+    const page = await (await br.newContext()).newPage()
+    await setup(page, { realtime, lang: 'en' })
+    if (account) {
+      // a saved session and a profile row: the app starts signed in as `account`
+      await page.route('**/rest/v1/profiles**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u-host', username: account }) }))
+      await page.addInitScript((name) => {
+        const user = { id: 'u-host', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', user_metadata: { username: name, lang: 'en' }, app_metadata: {} }
+        localStorage.setItem('sb-xgvbzdmlwcisczxghlyw-auth-token', JSON.stringify({ access_token: 'x', refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user }))
+      }, account)
+    }
+    if (guest) await page.addInitScript((n) => localStorage.setItem('duel-name', n), guest)
+    await page.goto(url)
+    return page
+  }
+  // a guest can't open a room
+  const G = await player('/play/conquest', browser)
+  await expect(G.getByText('Sign in to create a room')).toBeVisible()
+  await G.context().close()
+
+  const A = await player('/play/conquest', browser, { account: 'Alex' })
+  await expect(A.locator('.cq-who').first()).toContainText('Alex')
+  await A.getByRole('button', { name: 'Create a room' }).click()
+  const code = (await A.locator('.cq-code').textContent({ timeout: 20_000 })).trim()
+  const B = await player(`/play/conquest?room=${code}`, second, { guest: 'Maria' })
+  await expect(A.locator('.cq-players li')).toHaveCount(2, { timeout: 30_000 })
+  await expect(A.locator('.cq-players')).toContainText('Maria')
+  await A.getByRole('button', { name: 'Start the conquest' }).click()
+  const claim = async (p, c) => { const i = p.locator('.cq-form input'); await expect(i).toBeVisible(); await i.fill(c); await i.press('Enter') }
+  await claim(A, 'Russia')
+  await expect(B.locator('.cq-feed')).toContainText('Russia')
+  await claim(B, 'Russia')                                   // already taken
+  await expect(B.locator('.cq-msg')).toContainText('already belongs to Alex')
+  await claim(B, 'Brazil')
+  await expect(A.locator('.cq-board li').first()).toContainText('1')
   await second.close()
 })

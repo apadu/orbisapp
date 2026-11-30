@@ -23,7 +23,7 @@ const TAGS = {
   locate: ['click'], 'capital-drop': ['click'], 'landmark-drop': ['click'], antipodes: ['click'], 'time-zones': ['click'],
   neighbor: ['type'], spotlight: ['type'], seas: ['type'], 'line-up': ['type'], 'border-chain': ['type'], 'country-wordle': ['type'], 'name-chain': ['type', 'timed'],
   missing: ['type', 'timed'], silhouette: ['type', 'timed'], mystery: ['type', 'daily'], 'daily-quiz': ['type', 'daily'], 'country-grid': ['type', 'daily'],
-  distance: ['estimate'],
+  distance: ['estimate'], conquest: ['type', 'timed'],
   connections: ['choose'], 'true-false': ['choose'], 'higher-lower': ['choose', 'streak'],
   'flags-pick': ['choose'], 'flags-sprint': ['type', 'timed'], 'flags-survival': ['choose', 'streak'],
 }
@@ -38,7 +38,7 @@ export function gameTag(id, { short = false } = {}) {
 // When games were added (only ones added after the October relaunch). "NEW" shows
 // for NEW_DAYS after that, and only until you've played the game once.
 const ADDED = {
-  'landmark-drop': '2026-10-28', distance: '2026-10-28', antipodes: '2026-10-28',
+  'landmark-drop': '2026-10-28', distance: '2026-10-28', conquest: '2026-11-30', antipodes: '2026-10-28',
   ww1: '2026-10-28', ww2: '2026-10-28', 'former-names': '2026-10-28', monarchies: '2026-10-28', 'drive-left': '2026-10-28', 'named-after': '2026-10-28',
   'ro-counties': '2026-11-16', 'ro-seats': '2026-11-16', 'ro-quiz': '2026-11-16',
   'md-raions': '2026-11-16', 'md-quiz': '2026-11-16',

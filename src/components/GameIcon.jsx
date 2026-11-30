@@ -7,7 +7,7 @@ import { QUIZ_ITEMS } from './QuizHub'
 const BY_ID = {
   // globe
   locate: 'pin', neighbor: 'borders', missing: 'eyeOff', spotlight: 'focus', seas: 'wave', mystery: 'question',
-  silhouette: 'shape', 'capital-drop': 'building', 'landmark-drop': 'landmark', distance: 'ruler', antipodes: 'swap',
+  silhouette: 'shape', 'capital-drop': 'building', 'landmark-drop': 'landmark', distance: 'ruler', conquest: 'people', antipodes: 'swap',
   'line-up': 'meridian', 'time-zones': 'clock',
   // name them all
   'name-all': 'globe', 'name-all-caps': 'building', 'name-all-currencies': 'coin', 'name-all-languages': 'speech',

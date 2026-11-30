@@ -65,6 +65,7 @@ const globeBase = <g><circle cx="60" cy="40" r="30" fill="#1C3352" stroke={CREAM
 
 // globe games and "name them all": one drawing each
 const GAME_ART = {
+  conquest: [NAVY, <g><circle cx="60" cy="40" r="30" fill="#1C3352" stroke={CREAM} strokeWidth="2.5" /><path d="M42 22 L58 18 L62 34 L46 40 Z" fill="#E8452A" /><path d="M64 30 L84 28 L86 46 L68 50 Z" fill="#F5C518" /><path d="M44 46 L62 44 L64 62 L48 64 Z" fill="#8E44EC" /><path d="M68 54 L82 52 L78 64 L68 64 Z" fill="#1FB5A6" /></g>],
   locate: [NAVY, <g>{globeBase}<path d="M64 18 C58 18 55 22 55 26 C55 32 64 40 64 40 C64 40 73 32 73 26 C73 22 70 18 64 18 Z" fill={ORANGE} /><circle cx="64" cy="26" r="3" fill={NAVY} /></g>],
   neighbor: [NAVY, <g stroke={CREAM} strokeWidth="2" strokeLinejoin="round"><path d="M38 20 L58 14 L66 30 L50 40 L34 34 Z" fill="#1C3352" /><path d="M66 30 L86 24 L92 44 L74 52 L60 46 Z" fill="#1C3352" /><path d="M50 40 L66 30 L60 46 L74 52 L66 68 L44 62 Z" fill={ORANGE} /></g>],
   missing: [NAVY, <g><path d="M22 22 L52 14 L70 24 L98 18 V60 L70 66 L52 58 L22 64 Z" fill="#1C3352" stroke={CREAM} strokeWidth="2" strokeLinejoin="round" /><path d="M48 30 L64 28 L68 44 L54 50 L44 42 Z" fill="none" stroke={ORANGE} strokeWidth="2.5" strokeDasharray="4 3" /></g>],

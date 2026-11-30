@@ -150,6 +150,16 @@ export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
             </span>
             <span className="hp2-ticket-stub"><span className="hp2-mono">{t('Play →')}</span></span>
           </button>
+
+          <button className="hp2-ticket hp2-ticket-dark" onClick={() => onSelectMode('conquest')}>
+            <span className="hp2-ticket-body">
+              <span className="hp2-mono hp2-ticket-kicker">{t('Play with friends')}</span>
+              <span className="hp2-ticket-title">{t('World Conquest')}</span>
+              <span className="hp2-ticket-desc">{t('Paint the globe in your colour, one country at a time.')}</span>
+            </span>
+            <span className="hp2-ticket-stub"><span className="hp2-mono">{t('Play →')}</span></span>
+            {!stats.conquest && <span className="hp2-ink hp2-ink-ticket hp2-ink-dark">{t('New')}</span>}
+          </button>
         </section>
         {playsWeek > 0 && (
           <p className="hp2-mono hp2-activity"><strong>{playsWeek.toLocaleString(locale)}</strong> {t('games played this week')}</p>
