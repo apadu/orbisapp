@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
 import AuthModal from './components/AuthModal'
+import SharePanel from './components/SharePanel'
 import ErrorBoundary from './components/ErrorBoundary'
 import { installGlobalErrorHandlers } from './utils/errorReporter'
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         {isAdminRoute ? <Suspense fallback={null}><AdminPage /></Suspense> : <App />}
         <AuthModal />
+        <SharePanel />
       </AuthProvider>
     </ErrorBoundary>
   </StrictMode>

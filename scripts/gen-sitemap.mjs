@@ -7,6 +7,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 const src = await readFile(new URL('../src/utils/gameCatalog.js', import.meta.url), 'utf8')
 const GAME_CATALOG = {}
 for (const m of src.matchAll(/^\s*'?([a-z0-9-]+)'?\s*:\s*\{[^}]*cat:\s*'(\w+)'/gm)) GAME_CATALOG[m[1]] = { cat: m[2] }
+// …and the ones added afterwards:  GAME_CATALOG.duel = { …, cat: 'quiz' }
+for (const m of src.matchAll(/^GAME_CATALOG\.([a-z0-9]+)\s*=\s*\{[^}]*cat:\s*'(\w+)'/gm)) GAME_CATALOG[m[1]] = { cat: m[2] }
 
 const SITE = (process.env.SITE_URL ?? 'https://geofeverr.com').replace(/\/$/, '')
 const QUIZ_CATS = new Set(['quiz'])

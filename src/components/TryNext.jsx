@@ -25,7 +25,7 @@ export default function TryNext({ mode, onOpen }) {
     const related = home
       ? COUNTRY_PAGES[home].games
       : QUIZ_ITEMS.filter(q => q.cat === QUIZ_ITEMS.find(x => x.id === mode)?.cat).map(q => q.id)
-    const everything = [...QUIZ_ITEMS.map(q => q.id), ...COUNTRY_GAMES.map(g => g.id)].filter(id => id !== 'duel')
+    const everything = [...QUIZ_ITEMS.map(q => q.id), ...COUNTRY_GAMES.map(g => g.id)].filter(id => id !== 'duel' && id !== 'bluff' && id !== 'spy')
     const seen = new Set([mode])
     const family = (id) => id.replace(/-?\d+$/, '')       // one "Tripoints #n" at a time
     const families = new Set([family(mode)])

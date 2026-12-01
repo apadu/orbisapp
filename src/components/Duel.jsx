@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { DUEL_CATEGORIES, DUEL_GROUPS, duelCategory } from '../utils/duelCategories'
 import { playCorrect, playWrong, playWin } from '../utils/sounds'
 import { startSession, trackAnswer, finishGame, markSession } from '../utils/results'
+import { openShare } from '../utils/shareStore'
 import { t } from '../i18n'
 import { DuelBoard } from './profile/Leaderboard'
 
@@ -122,9 +123,9 @@ function afterReveal(g) {
 }
 
 // ── The room: channel, presence, host election, shared state ───────────────
-function useDuelRoom(code, name) {
+function useDuelRoom(code, name, canOpen) {
   const me = useMemo(myId, [])
-  const [status, setStatus] = useState('connecting')     // connecting · ready · error
+  const [status, setStatus] = useState('connecting')     // connecting · ready · error · nohost
   const [present, setPresent] = useState([])             // [{ id, name, joinedAt }] in join order
   const [g, setG] = useState(null)                       // shared game state
   const [deadline, setDeadline] = useState(0)            // local time the current round ends
@@ -227,9 +228,13 @@ function useDuelRoom(code, name) {
   useEffect(() => {
     if (status !== 'ready' || !isHost) return
     // with others around, wait longer: the host's state (answer to "hello") should arrive first
-    const id = setTimeout(() => { if (!gRef.current) publish(lobbyState(firstSettings())) }, present.length === 1 ? 1000 : 2500)
+    const id = setTimeout(() => {
+      if (gRef.current) return
+      if (canOpen) publish(lobbyState(firstSettings()))
+      else setStatus('nohost')        // nobody is in this room: only a signed-in player can open one
+    }, present.length === 1 ? 1000 : 2500)
     return () => clearTimeout(id)
-  }, [status, isHost, present.length, publish])
+  }, [status, isHost, present.length, publish, canOpen])
 
   // Host: a player who leaves mid-match is out (so nobody waits for them)
   useEffect(() => {
@@ -315,13 +320,12 @@ function useCountdown(deadline, active) {
   return left
 }
 
-function Room({ code, name, onLeave, onRetry }) {
-  const { me, status, present, g, deadline, isHost, hostId, publish, send, reactions } = useDuelRoom(code, name)
+function Room({ code, name, onLeave, onRetry, canOpen }) {
+  const { me, status, present, g, deadline, isHost, hostId, publish, send, reactions } = useDuelRoom(code, name, canOpen)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const lastReact = useRef(0)
   const [input, setInput] = useState('')
   const [myAnswer, setMyAnswer] = useState(null)       // { round, text } sent this round
-  const [copied, setCopied] = useState(false)
   const inputRef = useRef(null)
   const cat = g ? duelCategory(g.settings.cat) : null
   const left = useCountdown(deadline, g?.phase === 'answering')
@@ -369,12 +373,7 @@ function Room({ code, name, onLeave, onRetry }) {
   }, [g, me])
 
   const link = `${window.location.origin}/quiz/duel?room=${code}`
-  const copy = async () => {
-    try {
-      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ title: 'GeoFeverr', text: t('Play "Don\'t Say What I Say" with me on GeoFeverr!'), url: link })
-      else { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) }
-    } catch {}
-  }
+  const copy = () => openShare({ title: t('Invite friends'), text: t('Play "Don\'t Say What I Say" with me on GeoFeverr!'), url: link, qr: true, code })
 
   const submit = async (e) => {
     e?.preventDefault()
@@ -427,6 +426,12 @@ function Room({ code, name, onLeave, onRetry }) {
       </div>
     </div>
   )
+  if (status === 'nohost') return (
+    <div className="duel-card duel-center">
+      <p>{t('Room {code} is empty: whoever created it has left, or the code is wrong.', { code })}</p>
+      <button className="duel-btn" onClick={onLeave}>{t('Back')}</button>
+    </div>
+  )
   if (status === 'connecting' || !g) return <div className="duel-card duel-center"><p>{t('Connecting…')}</p></div>
 
   const header = (
@@ -435,7 +440,7 @@ function Room({ code, name, onLeave, onRetry }) {
         <span className="duel-label">{t('Room')}</span>
         <span className="duel-code">{code}</span>
       </div>
-      <button className="duel-btn ghost" onClick={copy}>{copied ? t('Link copied ✓') : t('Invite friends')}</button>
+      <button className="duel-btn ghost" onClick={copy}>{t('Invite friends')}</button>
       {confirmLeave
         ? <span className="duel-confirm">{t('Leave the match?')} <button className="duel-btn ghost danger" onClick={leave}>{t('Leave')}</button> <button className="duel-btn ghost" onClick={() => setConfirmLeave(false)}>{t('Stay')}</button></span>
         : <button className="duel-btn ghost" onClick={() => (midMatch ? setConfirmLeave(true) : leave())}>{t('Leave')}</button>}
@@ -584,29 +589,32 @@ function Rules() {
 }
 
 export default function Duel() {
-  const { profile } = useAuth()
-  const [name, setName] = useState(() => savedName() || profile?.username || '')
+  const auth = useAuth()
+  const account = auth.user ? (auth.profile?.username ?? '') : ''   // signed in: play under the account's name
+  const [guestName, setGuestName] = useState(savedName)
   const [code, setCode] = useState(roomFromUrl)
-  const [entered, setEntered] = useState(() => !!roomFromUrl() && !!savedName())   // an invite link with a known name goes straight in
+  const [entered, setEntered] = useState(() => !!roomFromUrl() && !!savedName().trim())   // an invite link with a known name goes straight in
   const [joinCode, setJoinCode] = useState('')
   const [attempt, setAttempt] = useState(0)          // "Try again" after a failed connection reconnects
-  useEffect(() => { if (!name && profile?.username) setName(profile.username) }, [profile, name])
-  useEffect(() => { try { localStorage.setItem('duel-name', name) } catch {} }, [name])
+  useEffect(() => { try { localStorage.setItem('duel-name', guestName) } catch { /* private mode */ } }, [guestName])
+  const name = (account || guestName).trim().slice(0, 20)
 
   const enter = (c) => { setRoomInUrl(c); setCode(c); setEntered(true) }
   const rooms = useOpenRooms(!entered)
-  // Quick match: the fullest public room waiting for players, or a new public room
+  // Quick match: the fullest public room waiting for players, or (signed in) a new public room
   const quick = () => {
-    if (!name.trim()) return
+    if (!name) return
     if (rooms.length) { enter(rooms[0].code); return }
-    try { sessionStorage.setItem('duel-public', '1') } catch {}
+    if (!account) return
+    try { sessionStorage.setItem('duel-public', '1') } catch { /* private mode */ }
     enter(newCode())
   }
   const leave = () => { setRoomInUrl(null); setCode(''); setEntered(false) }
 
   if (!supabase) return <div className="duel"><div className="duel-card duel-center"><p>{t('Multiplayer needs an internet connection to the GeoFeverr server.')}</p></div></div>
 
-  if (code && entered && name.trim()) return <Room key={`${code}-${attempt}`} code={code} name={name.trim().slice(0, 20)} onLeave={leave} onRetry={() => setAttempt(a => a + 1)} />
+  if (auth.user && !auth.profile) return <div className="duel"><div className="duel-card duel-center"><p>{t('Loading…')}</p></div></div>
+  if (code && entered && name) return <Room key={`${code}-${attempt}`} code={code} name={name} onLeave={leave} onRetry={() => setAttempt(a => a + 1)} canOpen={!!account} />
 
   return (
     <div className="duel">
@@ -615,35 +623,47 @@ export default function Duel() {
         <p>{t('A multiplayer game for 2–8 players: name things from a category, but never the same as someone else.')}</p>
       </header>
       <div className="duel-card">
-        <label className="duel-name">{t('Your name')}
-          <input value={name} maxLength={20} onChange={e => setName(e.target.value)} placeholder={t('e.g. Alex')} />
-        </label>
+        {account
+          ? <p className="duel-who">{t('You play as')} <b>{account}</b></p>
+          : (
+            <label className="duel-name">{t('Your name')}
+              <input value={guestName} maxLength={20} onChange={e => setGuestName(e.target.value)} placeholder={t('e.g. Alex')} />
+            </label>
+          )}
         {code ? (
-          <button className="duel-btn primary" disabled={!name.trim()} onClick={() => enter(code)}>{t('Join room {code}', { code })}</button>
+          <button className="duel-btn primary" disabled={!name} onClick={() => enter(code)}>{t('Join room {code}', { code })}</button>
         ) : (
-          <div className="duel-join">
-            <button className="duel-btn primary" disabled={!name.trim()} onClick={quick}>{t('Quick match')}</button>
-            <button className="duel-btn" disabled={!name.trim()} onClick={() => enter(newCode())}>{t('Room with friends')}</button>
-            <span className="duel-or">{t('or')}</span>
-            <form onSubmit={e => { e.preventDefault(); const c = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 5 && name.trim()) enter(c) }}>
-              <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().slice(0, 5))} placeholder={t('Room code')} className="duel-codein" autoCapitalize="characters" />
-              <button className="duel-btn" disabled={joinCode.length !== 5 || !name.trim()}>{t('Join')}</button>
-            </form>
-          </div>
+          <>
+            <div className="duel-join">
+              <button className="duel-btn primary" disabled={!name || (!account && !rooms.length)} onClick={quick}>{t('Quick match')}</button>
+              {account && <button className="duel-btn" onClick={() => enter(newCode())}>{t('Room with friends')}</button>}
+              <span className="duel-or">{t('or')}</span>
+              <form onSubmit={e => { e.preventDefault(); const c = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 5 && name) enter(c) }}>
+                <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().slice(0, 5))} placeholder={t('Room code')} className="duel-codein" autoCapitalize="characters" />
+                <button className="duel-btn" disabled={joinCode.length !== 5 || !name}>{t('Join')}</button>
+              </form>
+            </div>
+            {!account && (
+              <p className="duel-hint duel-signin">
+                {t('Sign in to create a room. Your friends can join without an account.')}{' '}
+                <button type="button" className="duel-link" onClick={auth.openAuth}>{t('Sign in')}</button>
+              </p>
+            )}
+          </>
         )}
       </div>
       {!code && (
         <div className="duel-card">
           <h3>{t('Open rooms')} <small>{rooms.length}</small></h3>
           {rooms.length === 0
-            ? <p className="duel-hint duel-hint-top">{t('No public rooms right now. "Quick match" opens one — others will find you here.')}</p>
+            ? <p className="duel-hint duel-hint-top">{account ? t('No public rooms right now. "Quick match" opens one — others will find you here.') : t('No public rooms right now. Sign in to open one, or join a friend with a code.')}</p>
             : (
               <ul className="duel-rooms">
                 {rooms.slice(0, 8).map(r => (
                   <li key={r.code}>
                     <span className="duel-rooms-cat">{duelCategory(r.cat).label}</span>
                     <span className="duel-rooms-meta">{r.host} · {t('{n} / {max} players', { n: r.n, max: MAX_PLAYERS })}</span>
-                    <button className="duel-btn" disabled={!name.trim()} onClick={() => enter(r.code)}>{t('Join')}</button>
+                    <button className="duel-btn" disabled={!name} onClick={() => enter(r.code)}>{t('Join')}</button>
                   </li>
                 ))}
               </ul>

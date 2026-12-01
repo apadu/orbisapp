@@ -189,7 +189,7 @@ function GameBoard({ initialMode }) {
   const unit = GAME_CATALOG[mode]?.unit
   const isQuiz = GAME_CATALOG[mode]?.cat === 'quiz' && !unit
   const groups = Object.entries(CAT_LABELS).map(([cat, label]) => ({
-    label, items: Object.entries(GAME_CATALOG).filter(([id, g]) => g.cat === cat && id !== 'duel'),   // the duel has its own board (wins)
+    label, items: Object.entries(GAME_CATALOG).filter(([id, g]) => g.cat === cat && id !== 'duel' && id !== 'bluff' && id !== 'spy'),   // the duel has its own board (wins)
   }))
 
   return (

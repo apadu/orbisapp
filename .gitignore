@@ -7,3 +7,6 @@ dist/
 # Playwright
 /test-results/
 /playwright-report/
+
+# Supabase data that must stay private (the answers of The Bluffer)
+/supabase/private/

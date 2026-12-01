@@ -127,7 +127,7 @@ let sectionAchievements = null
 function sectionBadges() {
   if (sectionAchievements) return sectionAchievements
   sectionAchievements = QUIZ_CATEGORIES.filter(c => SECTION_BADGES[c.id]).map(c => {
-    const ids = QUIZ_ITEMS.filter(q => q.cat === c.id && GAME_CATALOG[q.id] && q.id !== 'duel').map(q => q.id)   // a multiplayer match isn't a quiz to master
+    const ids = QUIZ_ITEMS.filter(q => q.cat === c.id && GAME_CATALOG[q.id] && q.id !== 'duel' && q.id !== 'bluff' && q.id !== 'spy').map(q => q.id)   // a multiplayer match isn't a quiz to master
     const [label, desc] = SECTION_BADGES[c.id]
     return {
       id: `section-${c.id}`, icon: c.icon, label: t(label), desc: `${t(desc)} (${ids.length})`, section: c.id,
@@ -190,7 +190,7 @@ export function computeProfile(results) {
     }
     if (r.mode === 'mystery' && r.correct > 0 && meta.guesses && meta.guesses <= 3) flags.mystery3 = true
     if (r.mode === 'flag') flags.flagRun = Math.max(flags.flagRun, maxRun(meta.answers))
-    if (GAME_CATALOG[r.mode]?.cat === 'quiz' && r.mode !== 'duel' && r.completed && r.total >= 10 && r.correct === r.total) flags.perfectQuiz = true
+    if (GAME_CATALOG[r.mode]?.cat === 'quiz' && r.mode !== 'duel' && r.mode !== 'bluff' && r.mode !== 'spy' && r.completed && r.total >= 10 && r.correct === r.total) flags.perfectQuiz = true
     if (r.mode === 'duel' && r.completed && meta.won) flags.duelWins += 1
     if (r.mode === 'connections' && r.correct > 0 && meta.mistakes === 0) flags.connPerfect = true
     if (r.mode === 'endonyms' && r.completed && r.total >= 15 && r.correct / r.total >= 0.9) flags.polyglot = true

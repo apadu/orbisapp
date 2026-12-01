@@ -6,6 +6,8 @@ import GameHeader from './GameHeader'
 import { resolveAlias, localName } from '../utils/aliases'
 import { startSession, finishGame } from '../utils/results'
 import { useGameHud } from '../utils/hudStore'
+import { shareImage } from '../utils/shareCard'
+import { openShare } from '../utils/shareStore'
 import { t, locale } from '../i18n'
 
 /**
@@ -179,7 +181,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
   const { me, status, present, g, deadline, isHost, publish, send } = useConquestRoom(code, name, names, areaOf, canOpen)
   const [input, setInput] = useState('')
   const [msg, setMsg] = useState(null)
-  const [copied, setCopied] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const inputRef = useRef(null)
   const savedRef = useRef(false)
   const left = useSecondsLeft(deadline, g?.phase === 'playing')
@@ -242,7 +244,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
   useGameHud(g?.phase === 'playing' && inMatch ? [{ icon: '⏱', text: clock(left) }, { text: `${scores[me]?.n ?? 0}` }] : null)
 
   const link = `${window.location.origin}/play/conquest?room=${code}`
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* no clipboard */ } }
+  const copy = () => openShare({ title: t('Invite friends'), text: t('Join my World Conquest room on GeoFeverr! Code {code}', { code }), url: link, qr: true, code })
 
   if (status === 'nohost') return (
     <div className="gg cq">
@@ -281,7 +283,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
         <div className="cq-code-box">
           <span className="gg-prompt-label">{t('Room code')}</span>
           <span className="cq-code">{code}</span>
-          <button className="arc-secondary" onClick={copy}>{copied ? t('Copied!') : t('Copy invite link')}</button>
+          <button className="arc-secondary" onClick={copy}>{t('Invite friends')}</button>
         </div>
         <ul className="cq-players">
           {players.map((p, i) => (
@@ -312,14 +314,29 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
 
   if (g.phase === 'over') {
     const won = g.winner === me
+    const headline = g.winner === 'draw' ? t('It\'s a draw!') : won ? t('You conquered the world!') : t('{p} wins!', { p: nameOf(g.winner) })
+    const shareCard = async () => {
+      if (sharing) return
+      setSharing(true)
+      try {
+        const { makeConquestCard } = await import('../utils/conquestCard')
+        const cardHeadline = g.winner === 'draw' ? t('It\'s a draw!') : t('{p} conquered the world', { p: nameOf(g.winner) })
+        const blob = await makeConquestCard({
+          features, claims: g.claims, colorOf, areaOf, headline: cardHeadline, minutes: g.settings.minutes, path: '/play/conquest',
+          players: ranking.map(id => ({ id, name: nameOf(id), color: colorOf(id), n: scores[id].n, km2: scores[id].km2 })),
+        })
+        if (blob) await shareImage(blob, { text: `${window.location.origin}/play/conquest`, filename: 'geofeverr-conquest.png', title: t('Share the map') })
+      } finally { setSharing(false) }
+    }
     return (
       <div className="gg cq">
         <GameHeader title={t('World Conquest')} />
         <div className="cq-over">
-          <h3>{g.winner === 'draw' ? t('It\'s a draw!') : won ? t('You conquered the world!') : t('{p} wins!', { p: nameOf(g.winner) })}</h3>
+          <h3>{headline}</h3>
           <p className="gg-sub">{t('{n} of {total} countries claimed', { n: Object.keys(g.claims).length, total: names.length })}{g.settings.by === 'countries' ? ` · ${t('a tie on countries goes to the larger area')}` : ''}</p>
         </div>
         {board}
+        <button className="arc-secondary cq-share" onClick={shareCard} disabled={sharing}>{sharing ? t('Drawing…') : t('Share the map')}</button>
         {isHost
           ? <button className="arc-primary" onClick={toLobby}>{t('▶ Play again')}</button>
           : <p className="gg-sub">{t('Waiting for {p} to start…', { p: present[0]?.name ?? '' })}</p>}

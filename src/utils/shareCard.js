@@ -4,6 +4,8 @@
  * (system share sheet) or downloaded elsewhere.
  */
 import { SITE_URL } from './share'
+import { openShare } from './shareStore'
+import { t } from '../i18n'
 
 const W = 1080, H = 1350
 const C = { bg: '#0D1A2B', bg2: '#13263D', text: '#F2E9D8', dim: '#9FB0C4', accent: '#FF7A3D', line: 'rgba(242,233,216,0.08)' }
@@ -120,7 +122,8 @@ export async function makeResultCard({ kicker, big, bigSmall = '', sub = '', squ
  * Phones: share the image (with the text) through the system share sheet.
  * Elsewhere: download it. → 'shared' | 'downloaded' | 'cancelled' | 'failed'
  */
-export async function shareImage(blob, { text = '', filename = 'geofeverr.png' } = {}) {
+export async function shareImage(blob, { text = '', filename = 'geofeverr.png', title } = {}) {
+  if (openShare({ title: title || t('Share your result'), text, image: blob, filename })) return 'panel'
   const file = new File([blob], filename, { type: 'image/png' })
   const touch = window.matchMedia?.('(pointer: coarse)').matches
   if (touch && navigator.canShare?.({ files: [file] })) {

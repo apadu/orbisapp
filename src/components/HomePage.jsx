@@ -31,6 +31,14 @@ function useResults() {
   return results
 }
 
+// The multiplayer games, newest first
+const MULTIPLAYER = [
+  { id: 'spy', players: '3–8', title: () => t('The Spy'), desc: () => t('Everyone knows the secret country except one of you.') },
+  { id: 'bluff', players: '3–8', title: () => t('The Bluffer'), desc: () => t('Make up fake answers, fool your friends, find the truth.') },
+  { id: 'conquest', players: '2–6', title: () => t('World Conquest'), desc: () => t('Paint the globe in your colour, one country at a time.') },
+  { id: 'duel', players: '2–8', title: () => t('Don\'t Say What I Say'), desc: () => t('Name a country nobody else names.') },
+]
+
 export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
   const results = useResults()
   const stats = useMemo(() => summarize(results), [results])
@@ -142,28 +150,32 @@ export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
             {!gridPlayed && <span className="hp2-ink hp2-ink-ticket">{t('New')}</span>}
           </button>
 
-          <button className="hp2-ticket hp2-ticket-dark" onClick={() => onSelectMode('duel')}>
-            <span className="hp2-ticket-body">
-              <span className="hp2-mono hp2-ticket-kicker">{t('Play with friends')}</span>
-              <span className="hp2-ticket-title">{t('Don\'t Say What I Say')}</span>
-              <span className="hp2-ticket-desc">{t('Name a country nobody else names.')}</span>
-            </span>
-            <span className="hp2-ticket-stub"><span className="hp2-mono">{t('Play →')}</span></span>
-          </button>
-
-          <button className="hp2-ticket hp2-ticket-dark" onClick={() => onSelectMode('conquest')}>
-            <span className="hp2-ticket-body">
-              <span className="hp2-mono hp2-ticket-kicker">{t('Play with friends')}</span>
-              <span className="hp2-ticket-title">{t('World Conquest')}</span>
-              <span className="hp2-ticket-desc">{t('Paint the globe in your colour, one country at a time.')}</span>
-            </span>
-            <span className="hp2-ticket-stub"><span className="hp2-mono">{t('Play →')}</span></span>
-            {!stats.conquest && <span className="hp2-ink hp2-ink-ticket hp2-ink-dark">{t('New')}</span>}
-          </button>
         </section>
         {playsWeek > 0 && (
           <p className="hp2-mono hp2-activity"><strong>{playsWeek.toLocaleString(locale)}</strong> {t('games played this week')}</p>
         )}
+
+        {/* ── Play with friends: the multiplayer games ── */}
+        <section className="hp2-block hp2-mp">
+          <div className="hp2-head">
+            <h2 className="hp2-h2">{t('Play with friends')}</h2>
+            <span className="hp2-mono hp2-mp-sub">{t('One of you opens a room, the others join with the code. No account needed to join.')}</span>
+          </div>
+          <div className="hp2-mp-grid">
+            {MULTIPLAYER.map((m, i) => (
+              <button key={m.id} className="hp2-mp-card" style={{ animationDelay: `${0.03 + i * 0.04}s` }} onClick={() => onSelectMode(m.id)}>
+                <HomeThumb id={m.id} />
+                <span className="hp2-mp-body">
+                  <span className="hp2-mono hp2-mp-players">{t('{n} players', { n: m.players })}</span>
+                  <span className="hp2-mp-title">{m.title()}</span>
+                  <span className="hp2-mp-desc">{m.desc()}</span>
+                  <span className="hp2-mono hp2-mp-go">{t('Open a room →')}</span>
+                </span>
+                {!stats[m.id] && isNewGame(m.id) && <span className="hp2-ink hp2-ink-dark">{t('New')}</span>}
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* ── Start here / Continue ── */}
         {picks.length > 0 && (

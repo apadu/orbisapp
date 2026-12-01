@@ -104,7 +104,7 @@ export const groupOf = (id) => ALL_GAMES.find(x => x.id === id)?.group ?? null
 
 // ── Random picks ────────────────────────────────────────────────────────────
 // Every game you can jump into: not the Daily Fever (one attempt a day) and not the section pages
-const NOT_RANDOM = new Set(['daily-quiz', 'country-grid', 'quiz-hub', 'conquest', ...GAME_GROUPS.map(g => g.page)])
+const NOT_RANDOM = new Set(['daily-quiz', 'country-grid', 'quiz-hub', 'conquest', 'bluff', 'spy', ...GAME_GROUPS.map(g => g.page)])
 export const playableGames = () => ALL_GAMES.filter(g => !NOT_RANDOM.has(g.id))
 
 // "Surprise me" picks a quiz from the Quiz Hub: not the globe games, not the Countries section
