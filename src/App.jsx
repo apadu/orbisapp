@@ -1144,16 +1144,16 @@ export default function App() {
   const histMissedSet = useMemo(() => namesOf(histMissed), [histMissed])
 
   if (loading) return (
-    <div className="loading-screen">
-      <div className="loading-globe"><Icon name="globe" size={56} strokeWidth={1.3} /></div>
-      <h1 className="loading-title">Geo<span className="topbar-name-accent">Feverr</span></h1>
-      <div className="loading-spinner-wrap"><div className="spinner" /></div>
-      <p className="loading-text">{t('Loading the globe…')}</p>
+    <div className="ld" role="status">
+      <img className="ld-stamp" src="/icons/stamp.png" alt="" />
+      <p className="ld-word">Geo<span>Feverr</span></p>
+      <div className="ld-bar" />
+      <p className="ld-text">{t('Loading the globe…')}</p>
     </div>
   )
   if (error) return (
-    <div className="error-screen">
-      <div className="error-icon">⚠️</div>
+    <div className="ld error-screen">
+      <img className="ld-stamp ld-still" src="/icons/stamp.png" alt="" />
       <p className="error-msg">{error}</p>
       <button className="error-retry-btn" onClick={() => window.location.reload()}>{t('↺ Retry')}</button>
     </div>

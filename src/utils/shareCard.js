@@ -8,9 +8,11 @@ import { openShare } from './shareStore'
 import { t } from '../i18n'
 
 const W = 1080, H = 1350
-const C = { bg: '#0D1A2B', bg2: '#13263D', text: '#F2E9D8', dim: '#9FB0C4', accent: '#FF7A3D', line: 'rgba(242,233,216,0.08)' }
-const DISPLAY = '"Fraunces Variable", Fraunces, Georgia, serif'
-const BODY = '"Inter Variable", Inter, system-ui, sans-serif'
+// the site's paper look: cream paper with a map grid, ink, one orange
+const C = { paper: '#EFE4CF', card: '#FBF6EC', ink: '#1B2433', dim: '#5E5A52', rust: '#C2501C', accent: '#E8622A', line: 'rgba(27,36,51,0.06)' }
+const DISPLAY = "'Big Shoulders', 'Arial Narrow', sans-serif"
+const BODY = "'Public Sans', system-ui, sans-serif"
+const MONO = "'Plex Mono', ui-monospace, monospace"
 // canvas has no colour emoji on many systems: keep the text plain
 const noEmoji = (s) => String(s ?? '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim()
 
@@ -39,81 +41,89 @@ function fit(ctx, text, font, size, maxW) {
  * @returns {Promise<Blob>}
  */
 export async function makeResultCard({ kicker, big, bigSmall = '', sub = '', squares = [], verdict = '', cta = '', path = '/' }) {
-  try { await Promise.all([document.fonts.load(`800 100px ${DISPLAY}`), document.fonts.load(`600 40px ${BODY}`)]) } catch { /* system fonts then */ }
+  try { await Promise.all([document.fonts.load(`900 100px ${DISPLAY}`), document.fonts.load(`600 40px ${BODY}`), document.fonts.load(`600 30px ${MONO}`)]) } catch { /* system fonts then */ }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const ctx = cv.getContext('2d')
 
-  // background: navy, a faint map grid, an orange glow
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.bg2); g.addColorStop(1, C.bg)
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  // paper with a faint map grid
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H)
   ctx.strokeStyle = C.line; ctx.lineWidth = 2
-  for (let x = 60; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
-  for (let y = 60; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
-  const glow = ctx.createRadialGradient(W * 0.82, H * 0.18, 0, W * 0.82, H * 0.18, 620)
-  glow.addColorStop(0, 'rgba(255,122,61,0.28)'); glow.addColorStop(1, 'rgba(255,122,61,0)')
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+  for (let x = 0; x <= W; x += 96) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
+  for (let y = 0; y <= H; y += 96) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
 
-  const X = 90, maxW = W - 2 * X
+  const X = 84, maxW = W - 2 * X
   ctx.textBaseline = 'alphabetic'
-  // the stamp, top right, in the glow
+  // the stamp, top right, a little tilted
   const stamp = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/icons/stamp.png' })
-  if (stamp) ctx.drawImage(stamp, W - X - 230, 52, 230, 230)
+  if (stamp) { ctx.save(); ctx.translate(W - X - 115, 170); ctx.rotate(-0.1); ctx.drawImage(stamp, -115, -115, 230, 230); ctx.restore() }
   // brand
-  ctx.font = `800 64px ${DISPLAY}`
-  ctx.fillStyle = C.text; ctx.fillText('Geo', X, 150)
-  ctx.fillStyle = C.accent; ctx.fillText('Feverr', X + ctx.measureText('Geo').width, 150)
+  ctx.font = `900 76px ${DISPLAY}`
+  ctx.fillStyle = C.ink; ctx.fillText('GEO', X, 150)
+  ctx.fillStyle = C.accent; ctx.fillText('FEVERR', X + ctx.measureText('GEO').width, 150)
   // kicker
-  ctx.fillStyle = C.accent
-  fit(ctx, noEmoji(kicker), `700 {s}px ${BODY}`, 38, maxW - 260)   // clear of the stamp
-  ctx.fillText(noEmoji(kicker), X, 250)
+  ctx.fillStyle = C.rust
+  const k = noEmoji(kicker).toUpperCase()
+  fit(ctx, k, `600 {s}px ${MONO}`, 34, maxW - 270)   // clear of the stamp
+  ctx.fillText(k, X, 230)
 
   // the score
-  let y = 560
-  const bigFont = `800 {s}px ${DISPLAY}`
+  let y = 580
+  const bigFont = `900 {s}px ${DISPLAY}`
   // the number and its smaller suffix together must fit the width
-  const width = (s) => { ctx.font = bigFont.replace('{s}', s); const a = ctx.measureText(big).width; ctx.font = bigFont.replace('{s}', Math.round(s * 0.42)); return a + 8 + ctx.measureText(bigSmall).width }
-  let bs = 300
+  const width = (s) => { ctx.font = bigFont.replace('{s}', s); const a = ctx.measureText(big).width; ctx.font = bigFont.replace('{s}', Math.round(s * 0.42)); return a + 10 + ctx.measureText(bigSmall).width }
+  let bs = 340
   while (bs > 60 && width(bs) > maxW) bs -= 6
-  ctx.font = bigFont.replace('{s}', bs); ctx.fillStyle = C.text
-  ctx.fillText(big, X - 6, y)
+  ctx.font = bigFont.replace('{s}', bs); ctx.fillStyle = C.ink
+  ctx.fillText(big, X - 4, y)
   if (bigSmall) {
     const bw = ctx.measureText(big).width
     ctx.font = bigFont.replace('{s}', Math.round(bs * 0.42)); ctx.fillStyle = C.dim
-    ctx.fillText(bigSmall, X + bw + 8, y)
+    ctx.fillText(bigSmall, X + bw + 10, y)
   }
   if (sub) {
-    y += 90; ctx.fillStyle = C.dim
+    y += 84; ctx.fillStyle = C.dim
     fit(ctx, noEmoji(sub), `600 {s}px ${BODY}`, 44, maxW)
     ctx.fillText(noEmoji(sub), X, y)
   }
 
-  // one square per answer
+  // one square per answer, outlined in ink
   if (squares.length) {
-    y += 70
+    y += 64
     const n = squares.length, gap = 14
     const size = Math.min(78, Math.floor((maxW - gap * (Math.min(n, 10) - 1)) / Math.min(n, 10)))
     squares.forEach((col, i) => {
       const r = Math.floor(i / 10), c = i % 10
-      ctx.fillStyle = col
-      roundRect(ctx, X + c * (size + gap), y + r * (size + gap), size, size, 14); ctx.fill()
+      roundRect(ctx, X + c * (size + gap), y + r * (size + gap), size, size, 10)
+      ctx.fillStyle = col; ctx.fill()
+      ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke()
     })
     y += Math.ceil(n / 10) * (size + gap)
   }
 
   if (verdict) {
-    y += 90; ctx.fillStyle = C.text
-    fit(ctx, noEmoji(verdict), `italic 600 {s}px ${DISPLAY}`, 54, maxW)
-    ctx.fillText(noEmoji(verdict), X, y)
+    y += 90; ctx.fillStyle = C.ink
+    const v = noEmoji(verdict).toUpperCase()
+    fit(ctx, v, `900 {s}px ${DISPLAY}`, 64, maxW)
+    ctx.fillText(v, X, y)
   }
 
-  // footer: the invitation and the link
+  // footer: a ticket with the invitation and the link
   const host = SITE_URL.replace(/^https?:\/\//, '')
-  ctx.fillStyle = C.accent; roundRect(ctx, X, H - 230, maxW, 130, 28); ctx.fill()
-  ctx.fillStyle = '#1A0F08'
-  fit(ctx, noEmoji(cta), `800 {s}px ${BODY}`, 46, maxW - 80)
-  ctx.fillText(noEmoji(cta), X + 40, H - 168)
-  ctx.font = `600 32px ${BODY}`; ctx.fillStyle = 'rgba(26,15,8,0.75)'
-  ctx.fillText(`${host}${path === '/' ? '' : path}`, X + 40, H - 122)
+  const fy = H - 250, fh = 160, stub = 150
+  ctx.fillStyle = C.card; roundRect(ctx, X, fy, maxW, fh, 10); ctx.fill()
+  ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.stroke()
+  ctx.save(); ctx.setLineDash([14, 10]); ctx.lineWidth = 4
+  ctx.beginPath(); ctx.moveTo(X + maxW - stub, fy + 12); ctx.lineTo(X + maxW - stub, fy + fh - 12); ctx.stroke(); ctx.restore()
+  ctx.fillStyle = C.ink
+  const c = noEmoji(cta).toUpperCase()
+  fit(ctx, c, `900 {s}px ${DISPLAY}`, 62, maxW - stub - 70)
+  ctx.fillText(c, X + 36, fy + 78)
+  ctx.font = `600 30px ${MONO}`; ctx.fillStyle = C.accent
+  ctx.fillText(`${host}${path === '/' ? '' : path}`, X + 36, fy + 126)
+  // the arrow on the stub
+  const ax = X + maxW - stub / 2, ay = fy + fh / 2
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  ctx.beginPath(); ctx.moveTo(ax - 30, ay); ctx.lineTo(ax + 28, ay); ctx.moveTo(ax + 6, ay - 22); ctx.lineTo(ax + 30, ay); ctx.lineTo(ax + 6, ay + 22); ctx.stroke()
 
   return new Promise((ok, fail) => cv.toBlob(b => (b ? ok(b) : fail(new Error('toBlob'))), 'image/png'))
 }
@@ -138,4 +148,4 @@ export async function shareImage(blob, { text = '', filename = 'geofeverr.png', 
   } catch { return 'failed' }
 }
 
-export const SQUARE = { ok: '#3FBF7F', bad: '#3A4A63', near: '#E5484D', mid: '#F08A3C', far: '#E9C46A', farthest: '#4F8FD6' }
+export const SQUARE = { ok: '#3E9B6A', bad: '#D5CBB8', near: '#E5484D', mid: '#F08A3C', far: '#E9C46A', farthest: '#4F8FD6' }

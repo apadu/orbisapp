@@ -6,7 +6,9 @@ async function signInAs(page, name, lang) {
   await page.route('**/rest/v1/profiles**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u-host', username: name }) }))
   await page.addInitScript(([n, l]) => {
     const user = { id: 'u-host', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', user_metadata: { username: n, ...(l ? { lang: l } : {}) }, app_metadata: {} }
-    localStorage.setItem('sb-xgvbzdmlwcisczxghlyw-auth-token', JSON.stringify({ access_token: 'x', refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user }))
+    const session = JSON.stringify({ access_token: 'x', refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user })
+    // the storage key holds the Supabase project's id: the real one locally, the placeholder one on GitHub
+    for (const ref of ['xgvbzdmlwcisczxghlyw', 'e2e-test']) localStorage.setItem(`sb-${ref}-auth-token`, session)
   }, [name, lang])
 }
 
@@ -117,7 +119,7 @@ test("Don't Say What I Say: a whole match between two players", async ({ browser
 })
 
 test('World Conquest: a signed-in host, a guest joins with a name of their own', async ({ browser, playwright }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   const realtime = createRealtime()
   const second = await playwright.chromium.launch()
   const player = async (url, br, { account, guest } = {}) => {

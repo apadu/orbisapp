@@ -108,7 +108,7 @@ export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
       <section className="hp2-hero">
         <div className="hp2-hero-text">
           <h1 className="hp2-title">Geo<span>Feverr</span></h1>
-          <p className="hp2-sub">{t('Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport.')}</p>
+          <p className="hp2-sub">{t('Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport. Also you can enjoy the multiplayer games with your friends!')}</p>
           {/* today's two games, a little apart from the intro, under their date */}
           <div className="hp2-today">
           <span className="hp2-mono hp2-kicker">{t('Daily Fever')} № {dailyInfo?.day ?? today} · {dateLabel}</span>

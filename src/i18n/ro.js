@@ -2769,4 +2769,5 @@ export const RO = {
   "Too late: time's up for this round.": "Prea târziu: timpul pentru runda asta s-a terminat.",
   "That answer can't be used. Try another one.": "Răspunsul ăsta nu poate fi folosit. Încearcă altul.",
   "Couldn't send it. Check your connection and try again.": "Nu s-a putut trimite. Verifică conexiunea și încearcă din nou.",
+  "Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport. Also you can enjoy the multiplayer games with your friends!": "Testează-ți cunoștințele de geografie cu tot felul de jocuri și câștigă vize și ștampile ca să-ți umpli pașaportul. Poți juca și jocurile multiplayer cu prietenii!",
 }

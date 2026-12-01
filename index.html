@@ -33,10 +33,28 @@
 
     <!-- Start downloading the world map while the JS boots -->
     <link rel="preload" href="/data/countries.topo.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/icons/stamp.png" as="image" />
+    <link rel="preload" href="/fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+    <!-- The loading screen, drawn before any JavaScript runs (the app shows the same one until the globe is ready) -->
+    <style>
+      @font-face { font-family: 'Big Shoulders'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(/fonts/big-shoulders-display-latin-wght-normal.woff2) format('woff2-variations'); }
+      html, body { margin: 0; background: #EFE4CF; }
+      .ld { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background-color: #EFE4CF; background-image: linear-gradient(rgba(27,36,51,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(27,36,51,.06) 1px, transparent 1px); background-size: 48px 48px; color: #1B2433; font-family: 'Public Sans', system-ui, sans-serif; z-index: 5; }
+      .ld-stamp { width: 132px; height: 132px; animation: ld-stamp 2.4s cubic-bezier(.3,1.4,.5,1) infinite; }
+      @keyframes ld-stamp { 0% { transform: scale(1.35) rotate(-14deg); opacity: 0; } 14% { transform: scale(.94) rotate(-6deg); opacity: 1; } 22% { transform: scale(1) rotate(-6deg); } 80% { transform: scale(1) rotate(-6deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); opacity: 0; } }
+      .ld-word { margin: 0; font-family: 'Big Shoulders', 'Arial Narrow', sans-serif; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
+      .ld-word span { color: #E8622A; }
+      .ld-bar { position: relative; width: 200px; height: 10px; border: 2px solid #1B2433; border-radius: 6px; overflow: hidden; background: #FBF6EC; }
+      .ld-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: repeating-linear-gradient(-45deg, #E8622A 0 6px, #F08A50 6px 12px); animation: ld-bar 1.3s ease-in-out infinite; }
+      @keyframes ld-bar { to { left: 100%; } }
+      .ld-text { margin: 0; font-family: 'Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #5E5A52; min-height: 1em; }
+      @media (prefers-reduced-motion: reduce) { .ld-stamp, .ld-bar::after { animation: none; } .ld-stamp { transform: rotate(-6deg); } .ld-bar::after { left: 30%; } }
+    </style>
   </head>
   <body>
     <noscript>GeoFeverr needs JavaScript to run its 3D globe.</noscript>
-    <div id="root"></div>
+    <div id="root"><div class="ld" aria-label="GeoFeverr"><img class="ld-stamp" src="/icons/stamp.png" alt="" /><p class="ld-word">Geo<span>Feverr</span></p><div class="ld-bar"></div><p class="ld-text"></p></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

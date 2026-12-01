@@ -2769,4 +2769,5 @@ export const ES = {
   "Too late: time's up for this round.": "Demasiado tarde: se acabó el tiempo de esta ronda.",
   "That answer can't be used. Try another one.": "Esa respuesta no se puede usar. Prueba otra.",
   "Couldn't send it. Check your connection and try again.": "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.",
+  "Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport. Also you can enjoy the multiplayer games with your friends!": "Pon a prueba tus conocimientos de geografía con todo tipo de juegos y gana visados y sellos para llenar tu pasaporte. ¡Y también puedes disfrutar de los juegos multijugador con tus amigos!",
 }

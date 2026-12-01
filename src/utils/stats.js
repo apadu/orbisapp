@@ -78,7 +78,7 @@ export function recordGiveUp() {
     calendar,
   }
   save(updated)
-  return updated
+  return getStats()   // every field filled in (a first-ever give-up has no "won" yet)
 }
 
 export function getCalendar(days = 30) {
