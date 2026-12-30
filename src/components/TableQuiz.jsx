@@ -14,7 +14,6 @@ import HistoricalFlag from './HistoricalFlag'
 import { t, continentName } from '../i18n'
 import { QUIZ_ITEMS } from './QuizHub'
 import { countryGame } from '../data/countryPages'
-import GameIcon from './GameIcon'
 import { plain } from '../utils/plain'
 import ShareButton, { resultText } from './ShareButton'
 import { useChallenge, ChallengeBanner, ChallengeResult, ChallengeButton } from './Challenge'
@@ -415,7 +414,6 @@ function TableQuizBoard({ quizId, countryNames, onDaily, daily = null, onOpen })
     <div className={`tq${over ? ' tq-done' : ''}${ready ? ' tq-ready' : ''}`}>
       <header className="tq-head">
         <div className="tq-title">
-          <span className="tq-icon"><GameIcon id={daily ? 'daily-quiz' : quizId} size={24} /></span>
           <div>
             <h2>{quiz.title}{region !== 'World' && !quiz.region && <span className="tq-region"> · {continentName(region)}</span>}</h2>
             <p>{quiz.prompt}</p>

@@ -161,8 +161,8 @@ export default function CountryWordle({ countryNames = [] }) {
     <div className="arc-wrap wd-wrap">
       <div className="wd-head">
         {game.daily
-          ? <span className="dq-badge">Wordle #{game.day}</span>
-          : <span className="wd-practice">{plain(t('🎲 Practice'))}</span>}
+          ? <h2 className="arc-title">Wordle #{game.day}</h2>
+          : <h2 className="arc-title">{plain(t('🎲 Practice'))}</h2>}
         <span className="wd-len">{target.length} {t('letters')}</span>
         {streak > 0 && <span className="dq-streak"><Icon name="flame" size={15} /> {streak}</span>}
         {!game.daily && <button className="wd-link" onClick={backToDaily}>{t('← Today\'s Wordle')}</button>}
@@ -196,7 +196,7 @@ export default function CountryWordle({ countryNames = [] }) {
         <div className="wd-result">
           <FlagImg emoji={info?.flag} className="wd-flag" title={game.country} />
           <div className="wd-result-text">
-            <div className="wd-result-name">{solved ? '🎉 ' : ''}{shortName(game.country)}</div>
+            <div className="wd-result-name">{shortName(game.country)}</div>
             <div className="wd-result-sub">{solved ? t('Solved in {length}/{WORDLE_TRIES}', { length: guesses.length, WORDLE_TRIES: WORDLE_TRIES }) : t('Out of tries — tomorrow is a new country')}</div>
           </div>
           <div className="wd-result-btns">

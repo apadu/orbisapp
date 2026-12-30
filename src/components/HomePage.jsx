@@ -1,35 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import { QUIZ_ITEMS, QUIZ_CATEGORIES, summarize } from './QuizHub'
+import { QUIZ_ITEMS, summarize } from './QuizHub'
+import HomeQuestion from './HomeQuestion'
 import HomeThumb from './HomeThumb'
-import { isNewGame } from '../utils/gameTags'
-import { COUNTRY_PAGE_IDS } from '../data/countryPages'
+import FlagImg from './FlagImg'
+import { InfoLinks, CONTACT_EMAIL } from './InfoPage'
+import AccountNudge from './AccountNudge'
+import { useCountryMap } from './countryMap/useCountryMap'
+import { useAuth } from '../auth/AuthContext'
+import { COUNTRY_PAGES, countryGame, countryName } from '../data/countryPages'
+import { COUNTRY_MAP_QUIZZES } from '../data/countryMaps'
+import { dailyNumber, dailyQuizFor, msToNextDaily } from '../quizzes/daily'
+import { gridNumber, gridFor, criterion } from '../quizzes/countryGrid'
+import { COUNTRY_INFO } from '../utils/countryInfo'
 import { loadResults, subscribeResults } from '../utils/results'
 import { gameMeta, GAME_CATALOG } from '../utils/gameCatalog'
-import { dailyNumber, dailyQuizFor } from '../quizzes/daily'
-import { gridNumber } from '../quizzes/countryGrid'
-import { useQuizOverview } from '../utils/quizOverview'
-import { InfoLinks } from './InfoPage'
-import AccountNudge from './AccountNudge'
-import { t, continentName, locale } from '../i18n'
-
-import { GLOBE_ROWS as ROWS, GAME_GROUPS, gamesOfTheDay, randomGame, groupOf } from '../utils/gameRegistry'
-
-// First visit: four easy ways in (replaced by the most played quizzes once there's data)
-const STARTERS = ['flag', 'capital', 'mystery', 'tripoints-1']
-const tileItem = (id) => QUIZ_ITEMS.find(q => q.id === id) ?? { id, label: gameMeta(id).label }
-
-/** The small label under a card's name: the quiz category, or the section */
-const subOf = (id) => {
-  const q = QUIZ_ITEMS.find(x => x.id === id)
-  if (q) return QUIZ_CATEGORIES.find(c => c.id === q.cat)?.label ?? ''
-  return GAME_GROUPS.find(g => g.id === groupOf(id))?.short ?? ''
-}
-
-function useResults() {
-  const [results, setResults] = useState(loadResults)
-  useEffect(() => subscribeResults(() => setResults(loadResults())), [])
-  return results
-}
+import { dayNumber, groupOf, randomGame } from '../utils/gameRegistry'
+import { findRoom, cleanCode } from '../utils/findRoom'
+import { computeVisas } from '../utils/visas'
+import { localName } from '../utils/aliases'
+import { t, continentName, locale, isRo } from '../i18n'
 
 // The multiplayer games, newest first
 const MULTIPLAYER = [
@@ -39,187 +28,217 @@ const MULTIPLAYER = [
   { id: 'duel', players: '2–8', title: () => t('Don\'t Say What I Say'), desc: () => t('Name a country nobody else names.') },
 ]
 
-export default function HomePage({ onSelectMode, onDailyQuiz, onOpenInfo }) {
-  const results = useResults()
+function useResults() {
+  const [results, setResults] = useState(loadResults)
+  useEffect(() => subscribeResults(() => setResults(loadResults())), [])
+  return results
+}
+
+/** The country of the day (the same for everyone): a page with a map of its counties or states */
+const MAP_PAGES = Object.keys(COUNTRY_PAGES).filter(id => COUNTRY_PAGES[id].games?.some(g => COUNTRY_MAP_QUIZZES[g]?.kind === 'divisions'))
+const STEP = 23      // walks through the whole list before repeating
+function countryOfTheDay() {
+  let step = STEP
+  while (MAP_PAGES.length % step === 0) step++
+  const id = MAP_PAGES[(dayNumber() * step) % MAP_PAGES.length]
+  return { id, game: COUNTRY_PAGES[id].games.find(g => COUNTRY_MAP_QUIZZES[g]?.kind === 'divisions') }
+}
+
+function DayMap({ map, name }) {
+  const { drawn } = useCountryMap(map)
+  if (!drawn) return <div className="hn-map" />
+  const every = Math.max(3, Math.round(drawn.subs.length / 5))
+  return (
+    <svg className="hn-map" viewBox={`0 0 ${drawn.W} ${drawn.H}`} role="img" aria-label={name}>
+      {drawn.subs.map((s, i) => <path key={s.id} d={s.d} className={i % every === 1 ? 'on' : ''} />)}
+    </svg>
+  )
+}
+
+function Daily({ results, onDailyQuiz }) {
+  const n = dailyNumber()
+  const quiz = useMemo(() => dailyQuizFor(n), [n])
+  const played = results.find(r => r.mode === 'daily-quiz' && r.details?.day === n)
+  const min = Math.max(1, Math.round(msToNextDaily() / 60000))
+  if (!quiz) return null
+  return (
+    <div className="hn-row">
+      <div className="hn-picture"><HomeThumb id={quiz.quizId} /></div>
+      <div className="hn-side">
+        <p className="hn-over">{t('Daily Fever')}, {new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</p>
+        <h2 className="hn-h2">{quiz.title}{quiz.region !== 'World' ? ` · ${continentName(quiz.region)}` : ''}</h2>
+        <p className="hn-lead">{played ? t('Today you got {s}.', { s: `${played.correct}/${played.total}` }) : t('One try a day. The same quiz for everyone.')}</p>
+        <div className="hn-actions">
+          <button className={`hn-btn ${played ? 'hn-btn-line' : 'hn-btn-ink'}`} onClick={onDailyQuiz}>{played ? t('See your result') : t('Play today\'s quiz')}</button>
+          <span className="hn-aside">{t('New quiz in {h}h {m}m', { h: Math.floor(min / 60), m: min % 60 })}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Grid({ results, countryNames, onSelectMode }) {
+  const n = gridNumber()
+  const board = useMemo(() => { const names = countryNames.filter(c => COUNTRY_INFO[c]); return names.length ? gridFor(n, names) : null }, [n, countryNames])
+  const played = results.find(r => r.mode === 'country-grid' && r.details?.day === n)
+  const cells = played?.details?.cells ?? []
+  if (!board) return null
+  return (
+    <div className="hn-row hn-row-line">
+      <div className="hn-side">
+        <h2 className="hn-h2 hn-h2-s">{t('Country Grid')}</h2>
+        <p className="hn-lead">{played ? t('Today you got {s}.', { s: `${played.correct}/9` }) : t('One country in each square, right for both its row and its column.')}</p>
+        <button className="hn-btn hn-btn-line" onClick={() => onSelectMode('country-grid')}>{played ? t('See your result') : t('Fill today\'s grid')}</button>
+      </div>
+      <button className="hn-grid" onClick={() => onSelectMode('country-grid')} aria-label={t('Fill today\'s grid')}>
+        <span />
+        {board.cols.map(id => <b key={id}>{criterion(id).label()}</b>)}
+        {board.rows.map((id, r) => [<b key={id} className="row">{criterion(id).label()}</b>, ...board.cols.map((c, k) => { const got = cells[r * 3 + k]; return <i key={c} className={got ? 'on' : ''}>{got ? localName(got) : ''}</i> })])}
+      </button>
+    </div>
+  )
+}
+
+function Friends({ onSelectMode }) {
+  const [code, setCode] = useState('')
+  const [state, setState] = useState('')      // '' · 'looking' · 'none'
+  const join = async (e) => {
+    e.preventDefault()
+    if (code.length !== 5 || state === 'looking') return
+    setState('looking')
+    const link = await findRoom(code)
+    if (link) window.location.assign(link); else setState('none')
+  }
+  return (
+    <section className="hn-band hn-night">
+      <div className="hn-in hn-friends">
+        <div>
+          <h2 className="hn-h2">{t('Play with friends')}</h2>
+          <p className="hn-lead">{t('Open a room and send them the code. They join without an account.')}</p>
+        </div>
+        <form onSubmit={join}>
+          <label htmlFor="home-code">{t('Got a code?')}</label>
+          <input id="home-code" value={code} onChange={e => { setCode(cleanCode(e.target.value)); setState('') }} placeholder="K7PQ2" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <button className="hn-btn hn-btn-paper" disabled={code.length !== 5 || state === 'looking'}>{t('Join')}</button>
+          <p role="status">{state === 'looking' ? t('Looking for the room…') : state === 'none' ? t('There\'s nobody in that room. Check the code.') : ''}</p>
+        </form>
+      </div>
+      <ul className="hn-board">
+        {MULTIPLAYER.map(m => (
+          <li key={m.id}><button onClick={() => onSelectMode(m.id)}>
+            <b>{m.title()}</b><span>{m.desc()}</span><em>{t('{n} players', { n: m.players })}</em>
+          </button></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** For returning players: the last games they played, with their best score */
+function Continue({ results, onSelectMode }) {
   const stats = useMemo(() => summarize(results), [results])
-
-  // Section cards: Globe · Name them all · Quizzes · Countries
-  const sections = useMemo(() => {
-    const ids = (g) => g.id === 'quizzes' ? QUIZ_ITEMS.map(q => q.id)
-      : ROWS.filter(r => g.rows?.includes(r.id)).flatMap(r => r.items.map(i => i.id))
-    return ['globe', 'nameall', 'quizzes', 'countries'].map(id => {
-      const g = GAME_GROUPS.find(x => x.id === id)
-      if (id === 'countries') return { ...g, num: COUNTRY_PAGE_IDS.size, total: 0 }
-      const list = ids(g)
-      return { ...g, num: list.length, total: list.length, played: list.filter(m => stats[m]).length }
-    })
-  }, [stats])
-  const isNew = results.length === 0
-
-  const recent = useMemo(() => {
-    const out = []
-    // only games still on the site
-    for (const r of results) { if (!out.includes(r.mode) && r.mode !== 'daily-quiz' && groupOf(r.mode)) out.push(r.mode); if (out.length >= 4) break }
-    return out
-  }, [results])
-
-  const overview = useQuizOverview()
-  const today = dailyNumber()
-  const todaysGames = useMemo(() => gamesOfTheDay(), [today]) // eslint-disable-line react-hooks/exhaustive-deps
-  const dailyInfo = useMemo(() => dailyQuizFor(today), [today])
-  const dailyPlayed = results.find(r => r.mode === 'daily-quiz' && r.details?.day === today)
-  const gridDay = gridNumber()
-  const gridPlayed = results.find(r => r.mode === 'country-grid' && r.details?.day === gridDay)
-  // "Start here" for newcomers (popular quizzes when we know them), "Continue" for everyone else
-  const picks = useMemo(() => {
-    if (!isNew) return recent
-    const popular = Object.entries(overview).filter(([id, o]) => o.playsWeek > 0 && QUIZ_ITEMS.some(q => q.id === id))
-      .sort((a, b) => b[1].playsWeek - a[1].playsWeek).map(([id]) => id)
-    return [...new Set([...popular, ...STARTERS])].slice(0, 4)
-  }, [isNew, recent, overview])
-
-  const playsWeek = useMemo(() => Object.values(overview).reduce((n, o) => n + (o?.playsWeek ?? 0), 0), [overview])
-  const dateLabel = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
-
-  // a game's best result, for the cards of games already played
-  const bestOf = (id) => {
+  const recent = useMemo(() => [...new Set(results.map(r => r.mode))].filter(m => m !== 'daily-quiz' && m !== 'country-grid' && groupOf(m)).slice(0, 4), [results])
+  if (!recent.length) return null
+  const best = (id) => {
     const st = stats[id]
-    if (!st) return null
+    if (!st) return ''
     const unit = GAME_CATALOG[id]?.unit
     return unit ? `${st.best} ${unit.toLowerCase()}` : `${st.bestCorrect}/${st.bestTotal}`
   }
-  const card = (id, label, sub, i = 0) => (
-    <button key={id} className="hp2-card" style={{ animationDelay: `${0.03 + i * 0.03}s` }} onClick={() => onSelectMode(id)}>
-      <HomeThumb id={id} />
-      <span className="hp2-card-body">
-        <span className="hp2-card-name">{label}</span>
-        <span className="hp2-card-meta">
-          <span className="hp2-mono">{sub}</span>
-          {bestOf(id) && <span className="hp2-mono hp2-card-best">{t('Best')} {bestOf(id)}</span>}
-        </span>
-      </span>
-      {!stats[id] && isNewGame(id) && <span className="hp2-ink">{t('New')}</span>}
-    </button>
-  )
-
   return (
-    <div className="home-overlay hp hp2">
-      {/* ── Hero: the passport cover, over the globe ── */}
-      <section className="hp2-hero">
-        <div className="hp2-hero-text">
-          <h1 className="hp2-title">Geo<span>Feverr</span></h1>
-          <p className="hp2-sub">{t('Test your geography knowledge with many kinds of games, and earn visas and stamps to fill your passport. Also you can enjoy the multiplayer games with your friends!')}</p>
-          {/* today's two games, a little apart from the intro, under their date */}
-          <div className="hp2-today">
-          <span className="hp2-mono hp2-kicker">{t('Daily Fever')} № {dailyInfo?.day ?? today} · {dateLabel}</span>
-          <div className="hp2-ctas">
-            <button className="hp2-btn hp2-btn-main" onClick={onDailyQuiz}>
-              {dailyPlayed ? t('Today\'s fever: {s}', { s: `${dailyPlayed.correct}/${dailyPlayed.total}` }) : t('Play today\'s quiz')}
-            </button>
-            <button className="hp2-btn hp2-btn-line" onClick={() => onSelectMode('mystery')}>{t('Guess the mystery country')}</button>
-          </div>
+    <section className="hn-band hn-continue">
+      <div className="hn-in">
+        <div className="hn-headline">
+          <h2 className="hn-h2 hn-h2-s">{t('Continue playing')}</h2>
+          <button className="hn-text-btn" onClick={() => { const g = randomGame(); if (g) onSelectMode(g.id) }}>{t('Surprise me')}</button>
+        </div>
+        <ul>
+          {recent.map(id => (
+            <li key={id}><button onClick={() => onSelectMode(id)}>
+              <HomeThumb id={id} />
+              <b>{QUIZ_ITEMS.find(q => q.id === id)?.label ?? gameMeta(id).label}</b>
+              <span>{t('Best')} {best(id)}</span>
+            </button></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function CountryDay({ onSelectMode }) {
+  const { id, game } = useMemo(countryOfTheDay, [])
+  const page = COUNTRY_PAGES[id].page
+  return (
+    <section className="hn-band hn-sea">
+      <div className="hn-in hn-row">
+        <div className="hn-side">
+          <p className="hn-over">{t('Country of the day')}</p>
+          <h2 className="hn-h2 hn-h2-xl">{countryName(id)}</h2>
+          <p className="hn-lead">{isRo ? page.tagline.ro : page.tagline.en}</p>
+          <div className="hn-actions">
+            <button className="hn-btn hn-btn-ink" onClick={() => onSelectMode(game)}>{countryGame(game)?.label ?? COUNTRY_MAP_QUIZZES[game].title}</button>
+            <button className="hn-text-btn" onClick={() => onSelectMode('countries')}>{t('All {n} countries', { n: Object.keys(COUNTRY_PAGES).length })}</button>
           </div>
         </div>
-      </section>
-
-      <div className="hp2-paper">
-        <AccountNudge />
-
-        {/* ── Today: three tickets ── */}
-        <section className="hp2-tickets">
-          <button className="hp2-ticket" onClick={onDailyQuiz}>
-            <span className="hp2-ticket-body">
-              <span className="hp2-mono hp2-ticket-kicker">{t('Daily Fever')} № {dailyInfo?.day ?? today}</span>
-              <span className="hp2-ticket-title">{dailyInfo ? dailyInfo.title + (dailyInfo.region !== 'World' ? ` · ${continentName(dailyInfo.region)}` : '') : t('Daily Fever')}</span>
-              <span className="hp2-ticket-desc">{t('One try a day. The same quiz for everyone.')}</span>
-            </span>
-            <span className="hp2-ticket-stub"><span className="hp2-mono">{dailyPlayed ? `✓ ${dailyPlayed.correct}/${dailyPlayed.total}` : t('Play →')}</span></span>
-          </button>
-
-          <button className="hp2-ticket" onClick={() => onSelectMode('country-grid')}>
-            <span className="hp2-ticket-body">
-              <span className="hp2-mono hp2-ticket-kicker">{t('Country Grid')} № {gridDay}</span>
-              <span className="hp2-ticket-title">{gridPlayed ? t('Today: {s}', { s: `${gridPlayed.correct}/9` }) : t('Fill today\'s grid')}</span>
-              <span className="hp2-ticket-desc">{t('9 squares. One country in each.')}</span>
-            </span>
-            <span className="hp2-ticket-stub">
-              <span className="hp2-minigrid" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => <span key={i} className={gridPlayed ? (i < gridPlayed.correct ? 'on' : '') : [0, 1, 4, 6].includes(i) ? 'on' : ''} />)}
-              </span>
-            </span>
-            {!gridPlayed && <span className="hp2-ink hp2-ink-ticket">{t('New')}</span>}
-          </button>
-
-        </section>
-        {playsWeek > 0 && (
-          <p className="hp2-mono hp2-activity"><strong>{playsWeek.toLocaleString(locale)}</strong> {t('games played this week')}</p>
-        )}
-
-        {/* ── Play with friends: the multiplayer games ── */}
-        <section className="hp2-block hp2-mp">
-          <div className="hp2-head">
-            <h2 className="hp2-h2">{t('Play with friends')}</h2>
-            <span className="hp2-mono hp2-mp-sub">{t('One of you opens a room, the others join with the code. No account needed to join.')}</span>
-          </div>
-          <div className="hp2-mp-grid">
-            {MULTIPLAYER.map((m, i) => (
-              <button key={m.id} className="hp2-mp-card" style={{ animationDelay: `${0.03 + i * 0.04}s` }} onClick={() => onSelectMode(m.id)}>
-                <HomeThumb id={m.id} />
-                <span className="hp2-mp-body">
-                  <span className="hp2-mono hp2-mp-players">{t('{n} players', { n: m.players })}</span>
-                  <span className="hp2-mp-title">{m.title()}</span>
-                  <span className="hp2-mp-desc">{m.desc()}</span>
-                  <span className="hp2-mono hp2-mp-go">{t('Open a room →')}</span>
-                </span>
-                {!stats[m.id] && isNewGame(m.id) && <span className="hp2-ink hp2-ink-dark">{t('New')}</span>}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Start here / Continue ── */}
-        {picks.length > 0 && (
-          <section className="hp2-block">
-            <div className="hp2-head">
-              <h2 className="hp2-h2">{isNew ? t('Start here') : t('Continue playing')}</h2>
-              <button className="hp2-link" onClick={() => onSelectMode('quiz-hub')}>{t('All quizzes →')}</button>
-            </div>
-            <div className="hp2-grid">
-              {picks.map((id, i) => card(id, tileItem(id).label, subOf(id), i))}
-            </div>
-          </section>
-        )}
-
-        {/* ── Games of the day: ten picks, the same for everyone today ── */}
-        <section className="hp2-block">
-          <div className="hp2-head">
-            <h2 className="hp2-h2">{t('Games of the day')}</h2>
-            <button className="hp2-link" onClick={() => { const g = randomGame(); if (g) onSelectMode(g.id) }}>{t('Surprise me →')}</button>
-          </div>
-          <div className="hp2-grid">
-            {todaysGames.map((g, i) => card(g.id, g.label, g.sub ?? GAME_GROUPS.find(x => x.id === g.group)?.short ?? '', i))}
-          </div>
-        </section>
-
-        {/* ── Four ways to play ── */}
-        <section className="hp2-block">
-          <h2 className="hp2-h2">{t('Four ways to play')}</h2>
-          <div className="hp2-ways">
-            {sections.map(sec => (
-              <button key={sec.id} className="hp2-way" onClick={() => onSelectMode(sec.page)}>
-                <span className="hp2-way-num">{sec.num}</span>
-                <span className="hp2-way-title">{sec.label}</span>
-                <span className="hp2-way-desc">{sec.desc}</span>
-                {sec.total > 0 && sec.played > 0 && (
-                  <span className="hp2-mono hp2-way-played">{t('{played}/{n} played', { played: sec.played, n: sec.total })}</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {onOpenInfo && <InfoLinks onOpen={onOpenInfo} />}
+        <button className="hn-map-btn" onClick={() => onSelectMode(id)} aria-label={countryName(id)}><DayMap map={COUNTRY_MAP_QUIZZES[game].map} name={countryName(id)} /></button>
       </div>
-    </div>
+    </section>
+  )
+}
+
+function Passport({ results, onProfile }) {
+  const { user, backendEnabled, openAuth } = useAuth()
+  const visas = useMemo(() => computeVisas(results), [results])
+  const have = visas.filter(v => v.tier).sort((a, b) => (a.date < b.date ? 1 : -1))
+  const guest = !user && backendEnabled
+  const tiers = [[1, t('Tourist'), t('Finish one of a country\'s games')], [2, t('Residence'), t('Finish them all')], [3, t('Citizenship'), t('All of them without a mistake')]]
+  return (
+    <section className="hn-band hn-passport">
+      <div className="hn-in hn-row">
+        <div className="hn-side">
+          <h2 className="hn-h2">{t('Your passport')}</h2>
+          <p className="hn-lead">{have.length ? t('You have visas for {n} of {total} countries.', { n: have.length, total: visas.length }) : t('Finish a country\'s games and its visa goes in here.')}</p>
+          <div className="hn-actions">
+            <button className="hn-btn hn-btn-gold" onClick={guest ? openAuth : onProfile}>{guest ? t('Get a free passport') : t('Open your passport')}</button>
+            {guest && <button className="hn-text-btn" onClick={onProfile}>{t('Take a look inside')}</button>}
+          </div>
+        </div>
+        <div className="hn-page">
+          <div className="hn-visas">
+            {have.length
+              ? have.slice(0, 4).map(v => <span key={v.id} className={`tier${v.tier}`}><FlagImg emoji={v.page.flag} /><b>{countryName(v.id)}</b></span>)
+              : <p>{t('Your first visa goes here')}</p>}
+          </div>
+          <dl>
+            {tiers.map(([k, name, how]) => <div key={k}><dt>{name}{have.length > 0 && <span>{visas.filter(v => v.dates[k]).length}</span>}</dt><dd>{how}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function HomePage({ countries, gameCountries, countryNames, onSelectMode, onProfile, onDailyQuiz, onOpenInfo }) {
+  const results = useResults()
+  return (
+    <main className="home-overlay hn">
+      <HomeQuestion countries={countries} gameCountries={gameCountries} onSelectMode={onSelectMode} />
+      <section className="hn-band hn-card">
+        <div className="hn-in">
+          <AccountNudge />
+          <Daily results={results} onDailyQuiz={onDailyQuiz} />
+          <Grid results={results} countryNames={countryNames} onSelectMode={onSelectMode} />
+        </div>
+      </section>
+      <Continue results={results} onSelectMode={onSelectMode} />
+      <Friends onSelectMode={onSelectMode} />
+      <CountryDay onSelectMode={onSelectMode} />
+      <Passport results={results} onProfile={onProfile} />
+      <footer className="hn-foot">
+        <InfoLinks onOpen={onOpenInfo} />
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </footer>
+    </main>
   )
 }

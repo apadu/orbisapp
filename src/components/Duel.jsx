@@ -5,6 +5,8 @@ import { DUEL_CATEGORIES, DUEL_GROUPS, duelCategory } from '../utils/duelCategor
 import { playCorrect, playWrong, playWin } from '../utils/sounds'
 import { startSession, trackAnswer, finishGame, markSession } from '../utils/results'
 import { openShare } from '../utils/shareStore'
+import { useReactions } from '../utils/useReactions'
+import { ReactionBar, ReactionBubble } from './Reactions'
 import { t } from '../i18n'
 import { DuelBoard } from './profile/Leaderboard'
 
@@ -54,7 +56,6 @@ function setRoomInUrl(code) {
 }
 
 const DEFAULT_SETTINGS = { cat: 'countries-europe', lives: 3, seconds: 15 }
-const REACTIONS = ['👏', '😂', '😱', '🔥', '😤', '🤝']
 function takePreset() {
   try { const c = sessionStorage.getItem('duel-cat'); sessionStorage.removeItem('duel-cat'); return c } catch { return null }
 }
@@ -136,17 +137,11 @@ function useDuelRoom(code, name, canOpen) {
   const isHost = hostId === me
   const isHostRef = useRef(false); isHostRef.current = isHost
   const deadlineRef = useRef(0)
-  const [reactions, setReactions] = useState({})       // player id → { emoji, at }
-  // reactions fade after a few seconds
-  useEffect(() => {
-    if (!Object.keys(reactions).length) return
-    const id = setTimeout(() => setReactions(r => Object.fromEntries(Object.entries(r).filter(([, v]) => Date.now() - v.at < 2600))), 2700)
-    return () => clearTimeout(id)
-  }, [reactions])
 
   const send = useCallback((event, payload) => {
     chRef.current?.send({ type: 'broadcast', event, payload: { ...payload, from: me } })
   }, [me])
+  const { reactions, onReact, react } = useReactions('duel', send)
 
   /** Host: change the state and broadcast it (with the time left in the round) */
   const publish = useCallback((next) => {
@@ -182,10 +177,7 @@ function useDuelRoom(code, name, canOpen) {
     ch.on('broadcast', { event: 'hello' }, ({ payload }) => {
       if (payload.from !== me && isHostRef.current && gRef.current) publish(gRef.current)
     })
-    ch.on('broadcast', { event: 'react' }, ({ payload }) => {
-      if (!REACTIONS.includes(payload.emoji)) return
-      setReactions(r => ({ ...r, [payload.from]: { emoji: payload.emoji, at: Date.now() } }))
-    })
+    ch.on('broadcast', { event: 'react' }, onReact)
     // Host: a player locked in an answer (only its hash travels while the round is open)
     ch.on('broadcast', { event: 'commit' }, ({ payload }) => {
       const cur = gRef.current
@@ -292,7 +284,7 @@ function useDuelRoom(code, name, canOpen) {
   }, [adKey, code])
   useEffect(() => () => { if (lobbyRef.current) supabase.removeChannel(lobbyRef.current) }, [])
 
-  return { me, status, present, g, deadline, isHost, hostId, publish, send, reactions }
+  return { me, status, present, g, deadline, isHost, hostId, publish, send, reactions, react }
 }
 
 // ── UI ──────────────────────────────────────────────────────────────────────
@@ -321,9 +313,8 @@ function useCountdown(deadline, active) {
 }
 
 function Room({ code, name, onLeave, onRetry, canOpen }) {
-  const { me, status, present, g, deadline, isHost, hostId, publish, send, reactions } = useDuelRoom(code, name, canOpen)
+  const { me, status, present, g, deadline, isHost, hostId, publish, send, reactions, react } = useDuelRoom(code, name, canOpen)
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const lastReact = useRef(0)
   const [input, setInput] = useState('')
   const [myAnswer, setMyAnswer] = useState(null)       // { round, text } sent this round
   const inputRef = useRef(null)
@@ -353,13 +344,8 @@ function Room({ code, name, onLeave, onRetry, canOpen }) {
     if (g && g.players[me] && g.phase !== 'lobby' && g.phase !== 'over') finishGame('duel', { completed: false })
     onLeave()
   }
-  const react = (emoji) => {
-    if (Date.now() - lastReact.current < 900) return
-    lastReact.current = Date.now()
-    send('react', { emoji })
-  }
   const midMatch = !!g?.players[me] && g.phase !== 'lobby' && g.phase !== 'over'
-  const bubble = (id) => reactions[id] && <span key={reactions[id].at} className="duel-bubble">{reactions[id].emoji}</span>
+  const bubble = (id) => <ReactionBubble key={reactions[id]?.at} r={reactions[id]} />
 
   // a sound for my own result
   const lastSound = useRef('')
@@ -446,11 +432,7 @@ function Room({ code, name, onLeave, onRetry, canOpen }) {
         : <button className="duel-btn ghost" onClick={() => (midMatch ? setConfirmLeave(true) : leave())}>{t('Leave')}</button>}
     </div>
   )
-  const reactBar = (
-    <div className="duel-reacts" aria-label={t('Reactions')}>
-      {REACTIONS.map(e => <button key={e} type="button" onClick={() => react(e)}>{e}</button>)}
-    </div>
-  )
+  const reactBar = <ReactionBar game="duel" onReact={react} />
 
   // ── Lobby ──
   if (g.phase === 'lobby') return (

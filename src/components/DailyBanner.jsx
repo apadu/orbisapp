@@ -3,7 +3,7 @@ import { dailyNumber, dailyQuizFor, msToNextDaily } from '../quizzes/daily'
 import { loadResults, subscribeResults } from '../utils/results'
 import { t, continentName } from '../i18n'
 
-/** "Daily Quiz #N" banner — shows today's quiz, or your result + countdown if played. */
+/** Today's quiz as one line of the games page, or your result once it's played. */
 export default function DailyBanner({ countryNames, onOpen }) {
   const [results, setResults] = useState(loadResults)
   useEffect(() => subscribeResults(() => setResults(loadResults())), [])
@@ -17,21 +17,10 @@ export default function DailyBanner({ countryNames, onOpen }) {
   const h = Math.floor(left / 3_600_000), m = Math.floor((left % 3_600_000) / 60_000)
 
   return (
-    <button className={`daily-banner${played ? ' played' : ''}`} onClick={onOpen}>
-      <span className="daily-banner-cal">
-        <small>{t('DAILY')}</small>
-        <strong>#{info.day}</strong>
-      </span>
-      <span className="daily-banner-body">
-        <span className="daily-banner-kicker">{played ? t('Today\'s fever — done') : t('Daily Fever')}</span>
-        <span className="daily-banner-title">{info.title}{info.region !== 'World' ? ` · ${continentName(info.region)}` : ''}</span>
-        <span className="daily-banner-sub">
-          {played
-            ? t('You scored {correct}/{total} · next quiz in {h}h {m}m', { correct: played.correct, total: played.total, h: h, m: m })
-            : t('One attempt · new quiz in {h}h {m}m', { h: h, m: m })}
-        </span>
-      </span>
-      <span className="daily-banner-cta">{played ? t('Results ▸') : t('Play ▸')}</span>
+    <button className="qh-line" onClick={onOpen}>
+      <span className="qh-line-k">{t('Daily Fever')}</span>
+      <b>{info.title}{info.region !== 'World' ? ` · ${continentName(info.region)}` : ''}</b>
+      <span>{played ? t('Today you got {s}.', { s: `${played.correct}/${played.total}` }) : t('New quiz in {h}h {m}m', { h, m })}</span>
     </button>
   )
 }

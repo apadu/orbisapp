@@ -100,7 +100,7 @@ export default function CountryGrid({ countryNames }) {
   return (
     <div className="cg">
       <div className="dq-header">
-        <span className="dq-badge"><Icon name="grid" size={15} /> {t('Country Grid')} #{n}</span>
+        <h2 className="arc-title">{t('Country Grid')} #{n}</h2>
         <span className="dq-date">{new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       </div>
       <p className="cg-rules">{t('Fill every cell with a country that fits both its row and its column. 9 tries, each country once.')}</p>

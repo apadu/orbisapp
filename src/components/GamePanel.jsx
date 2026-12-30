@@ -4,7 +4,7 @@ import { distanceLabel } from '../utils/geoUtils'
 import { CAPITALS } from '../utils/capitals'
 import { COUNTRY_INFO } from '../utils/countryInfo'
 import { resolveAlias, findClosestMatch } from '../utils/aliases'
-import { t, cn } from '../i18n'
+import { t, cn, continentName } from '../i18n'
 import { useGameHud } from '../utils/hudStore'
 import { plain } from '../utils/plain'
 import Icon from './Icon'
@@ -115,15 +115,23 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
   const mysteryName    = mystery?.properties?.NAME ?? ''
   const mysteryCapital = capName(CAPITALS[mysteryName]?.[0]) ?? '—'
   const mysteryInfo    = COUNTRY_INFO[mysteryName]
+  const over           = gameWon || gaveUp
 
   // Phones: key numbers stay visible over the globe
-  useGameHud(!gameWon && guesses.length ? [{ icon: '🔍', text: String(guesses.length) }] : null)
+  useGameHud(!over && guesses.length ? [{ icon: '🔍', text: String(guesses.length) }] : null)
+  // The daily country is the same all day: after it comes practice, not the same one again
+  const nextButton = (
+    <button className="new-game-btn" onClick={() => (practiceMode ? onNewGame() : onTogglePractice(true))}>
+      {practiceMode ? t('Another country') : t('Practise with another country')}
+    </button>
+  )
+
   return (
     <>
       {/* Header + mode toggle */}
       <div className="panel-header">
         <div className="mystery-header-row">
-          <h2>{practiceMode ? plain(t('🎲 Practice')) : plain(t('🌍 Daily Challenge'))}</h2>
+          <h2>{t('Mystery Country')}</h2>
           <div className="mode-pill-toggle">
             <button
               className={`mpt-btn ${!practiceMode ? 'active' : ''}`}
@@ -138,8 +146,8 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
         {!practiceMode && <p className="panel-subtitle">{dateLabel}</p>}
       </div>
 
-      {/* Stats bar */}
-      {stats && (
+      {/* Stats bar: only once the round is over, and never a row of zeros */}
+      {stats && stats.played > 0 && over && (
         <div className="stats-bar">
           <div className="stat-item">
             <span className="stat-num">{stats.played}</span>
@@ -160,11 +168,19 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
         </div>
       )}
 
+      {/* Gave up: the answer first (it's also red on the globe), then what's next */}
+      {gaveUp && (
+        <div className="mys-over">
+          <p>{t('The answer was')}</p>
+          <strong>{cn(mysteryName)}</strong>
+          {nextButton}
+        </div>
+      )}
+
       {/* Win banner + country info */}
       {gameWon && (
         <div className="win-banner">
           <div className="win-top">
-            <span className="win-emoji">🎉</span>
             <div>
               <strong>{t('You got it!')}</strong>
               <p>{cn(mysteryName)} {t('in')} {guesses.length} {guesses.length === 1 ? t('guess') : t('guesses')}</p>
@@ -183,8 +199,8 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
             <div className="country-info-details">
               <div className="country-info-name">{cn(mysteryName)}</div>
               <div className="country-info-meta">
-                <span>🏛️ {mysteryCapital}</span>
-                {mysteryInfo?.continent && <span><Icon name="globe" size={14} /> {mysteryInfo.continent}</span>}
+                <span>{mysteryCapital}</span>
+                {mysteryInfo?.continent && <span>{continentName(mysteryInfo.continent)}</span>}
               </div>
             </div>
           </div>
@@ -192,7 +208,7 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
       )}
 
       {/* Input */}
-      {!gameWon && (
+      {!over && (
         <div className="input-wrap">
           {didYouMean && (
             <div className="did-you-mean">
@@ -220,12 +236,11 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
         </div>
       )}
 
-      {/* Hint legend */}
-      {!gameWon && guesses.length === 0 && (
-        <div className="legend">
-          <span style={{ color: '#ef4444' }}>{t('● Hot')}</span>
-          <span style={{ color: '#eab308' }}>{t('● Warm')}</span>
-          <span style={{ color: '#3b82f6' }}>{t('● Cold')}</span>
+      {/* How it works, until the first guess */}
+      {!over && guesses.length === 0 && (
+        <div className="mys-how">
+          <p>{t('Start with any country. You\'ll see how far off it is and which way to go.')}</p>
+          <div className="mys-scale" aria-hidden="true"><i /><span>{t('Far')}</span><span>{t('Near')}</span></div>
         </div>
       )}
 
@@ -244,7 +259,7 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
                   <span className="guess-adjacent" title={t('Shares a border with the mystery country')}>{plain(t('🔲 adjacent'))}</span>
                 ) : (
                   <>
-                    <span className="guess-dist">{distanceLabel(g.km)}</span>
+                    <span className="guess-dist">{plain(distanceLabel(g.km))}</span>
                     {g.km > 0 && (
                       <span
                         className="guess-arrow"
@@ -262,24 +277,12 @@ export default function GamePanel({ countries, guesses, mystery, gameWon, onGues
         </div>
       )}
 
-      {/* Footer */}
-      <div className="panel-footer">
-        {gaveUp ? (
-          <>
-            <p className="give-up-reveal">{t('The answer was')} <strong>{cn(mysteryName)}</strong>.</p>
-            <button className="new-game-btn" onClick={onNewGame}>{plain(t('🔄 New Game'))}</button>
-          </>
-        ) : (
-          <>
-            <button className="new-game-btn" onClick={onNewGame}>
-              {gameWon ? plain(t('🔄 Play Again')) : plain(t('🔄 New Game'))}
-            </button>
-            {!gameWon && (
-              <GiveUpButton compact onConfirm={onGiveUp} />
-            )}
-          </>
-        )}
-      </div>
+      {/* Footer: during the game the only way out is giving up */}
+      {!gaveUp && (
+        <div className="panel-footer">
+          {gameWon ? nextButton : <GiveUpButton compact onConfirm={onGiveUp} />}
+        </div>
+      )}
     </>
   )
 }

@@ -240,12 +240,12 @@ export default function FlagArena({ mode, countryNames = [] }) {
           </div>
           {mode === 'flags-pick' && <div className={`qs-fever qs-fever-${feverVerdict(Math.round((correct / ROUNDS) * 100)).cls}`}>{feverVerdict(Math.round((correct / ROUNDS) * 100)).text}</div>}
           <div className="arc-over-sub">
-            {mode === 'flags-pick' && <>⏱ {fmt(Date.now() - startedAt.current)} · </>}
+            {mode === 'flags-pick' && <>{fmt(Date.now() - startedAt.current)} · </>}
             {sprint && <>{t('{n} skipped', { n: missed.length })} · </>}
             {isBest ? plain(t('🎉 New personal best!')) : t('best {best}', { best })}
           </div>
           <div className="arc-over-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
           {missed.length > 0 && (
@@ -274,7 +274,7 @@ export default function FlagArena({ mode, countryNames = [] }) {
   return (
     <div className="arc-wrap fa">
       <div className="tf-top">
-        <span className="tf-score">✓ {correct}</span>
+        <span className="tf-score">{t('Correct')} {correct}</span>
         {sprint && <div className="tf-timer"><span style={{ width: `${(left / total) * 100}%` }} className={left < 10000 ? 'low' : ''} /></div>}
         {sprint && <span className="tf-clock">{Math.ceil(left / 1000)}s</span>}
         {mode === 'flags-pick' && <span className="fa-progress">{t('Round {n} / {total}', { n: Math.min(log.length + (picked ? 0 : 1), ROUNDS), total: ROUNDS })}</span>}
@@ -283,7 +283,7 @@ export default function FlagArena({ mode, countryNames = [] }) {
 
       {mode === 'flags-pick' ? (
         <>
-          <div className="fa-prompt">{cn(target)}</div>
+          <h2 className="fa-prompt">{cn(target)}</h2>
           <div className="fa-flags">
             {round?.choices.map((c, i) => {
               const state = picked ? (c === target ? ' right' : c === picked ? ' wrong' : ' dim') : ''

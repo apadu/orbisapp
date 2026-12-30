@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { COUNTRY_PAGES, countryGame, countryName } from '../data/countryPages'
 import { subscribeResults } from '../utils/results'
 import { bestByMode, countryProgress, DONE_AT } from '../utils/countryProgress'
-import { t, isRo, cn } from '../i18n'
-import GameIcon from './GameIcon'
+import { COUNTRY_INFO } from '../utils/countryInfo'
+import { t, isRo, cn, locale, continentName } from '../i18n'
+import FlagImg from './FlagImg'
 import StateNote from './StateNote'
 
 const pick = (o) => (o == null ? '' : isRo ? o.ro : o.en)
@@ -81,16 +82,8 @@ function ProgressMap({ best, onOpen }) {
           <span className="cpm-count-n">{completed}<small> / {total}</small></span>
           <span className="cpm-count-l">{t('countries completed')}</span>
         </div>
-        <div className="cpm-bar" aria-hidden="true"><span style={{ width: `${(completed / total) * 100}%` }} /></div>
-        <ul className="cpm-legend">
-          <li><i className="cpm-sw st-none" />{t('Not started')}</li>
-          <li><i className="cpm-sw st-partial" />{t('In progress')}</li>
-          <li><i className="cpm-sw st-done" />{t('Completed')}</li>
-          <li><i className="cpm-sw st-perfect" />{t('Perfect')}</li>
-          <li><i className="cpm-sw st-soon" />{t('Coming soon')}</li>
-        </ul>
+        <p className="cpm-info" aria-live="polite">{info}</p>
       </div>
-      <p className="cpm-info" aria-live="polite">{info}</p>
       <div className="cpm-scroll" ref={scrollRef}>
       <svg className="cpm-map" viewBox={`0 0 ${world.W} ${world.H}`} role="img" aria-label={t('World map of your progress')}
         onMouseLeave={() => setHover(null)}>
@@ -107,14 +100,27 @@ function ProgressMap({ best, onOpen }) {
         ))}
       </svg>
       </div>
+      <ul className="cpm-legend">
+        <li><i className="cpm-sw st-none" />{t('Not started')}</li>
+        <li><i className="cpm-sw st-partial" />{t('In progress')}</li>
+        <li><i className="cpm-sw st-done" />{t('Completed')}</li>
+        <li><i className="cpm-sw st-perfect" />{t('Perfect')}</li>
+        <li><i className="cpm-sw st-soon" />{t('Coming soon')}</li>
+      </ul>
     </section>
   )
 }
 
-/** "Countries": the progress map, then each card lists its games — click one to play it, or the header for the country page. */
+const CONTINENTS = ['Europe', 'Asia', 'Africa', 'Americas', 'Oceania']
+const continentOf = (c) => COUNTRY_INFO[c.page.name.en]?.continent ?? 'Europe'
+
+/** "Countries": the progress map, then an index by continent. The name opens the country's page, the links beside it start a game. */
 export default function CountriesHub({ onOpen }) {
   const best = useBest()
-  const countries = Object.entries(COUNTRY_PAGES)
+  const groups = useMemo(() => {
+    const all = Object.entries(COUNTRY_PAGES).sort(([a], [b]) => countryName(a).localeCompare(countryName(b), locale))
+    return CONTINENTS.map(k => [k, all.filter(([, c]) => continentOf(c) === k)]).filter(([, list]) => list.length)
+  }, [])
 
   return (
     <div className="chub">
@@ -125,39 +131,41 @@ export default function CountriesHub({ onOpen }) {
 
       <ProgressMap best={best} onOpen={onOpen} />
 
-      <div className="chub-grid">
-        {countries.map(([id, c]) => {
-          const games = c.games.map(countryGame).filter(Boolean)
-          const { done, status } = countryProgress(id, best)
-          return (
-            <div key={id} className={`chub-card st-${status}`}>
-              <button className="chub-card-top" onClick={() => onOpen(id)}>
-                <span className="chub-flag" aria-hidden="true">{c.page.flag}</span>
-                <div className="chub-card-title">
-                  <h2>{countryName(id)}</h2>
-                  <span className="chub-card-meta">
-                    {t('{n} games', { n: games.length })}
-                    {status !== 'none' && <> · <span className={`cpm-st cpm-st-${status}`}>{status === 'partial' ? t('{done} / {total} completed', { done, total: games.length }) : STATUS_LABEL[status]()}</span></>}
-                  </span>
-                </div>
-              </button>
-              <p className="chub-tagline">{pick(c.page.tagline)}</p>
-              <ul className="chub-games">
-                {games.map(g => (
-                  <li key={g.id}>
-                    <button className="chub-game" onClick={() => onOpen(g.id)}>
-                      <GameIcon id={g.id} size={16} /> <span className="chub-game-label">{g.label}</span>
-                      {g.id in best && <span className={`chub-best${best[g.id] < DONE_AT ? ' low' : ''}`}>{Math.round(best[g.id] * 100)}%</span>}
-                      <span className="chub-play" aria-hidden="true">▸</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button className="chub-cta" onClick={() => onOpen(id)}>{t('About {country} ▸', { country: countryName(id) })}</button>
-            </div>
-          )
-        })}
-      </div>
+      <nav className="chub-jump" aria-label={t('Countries')}>
+        {groups.map(([k, list]) => (
+          <button key={k} onClick={() => document.getElementById(`chub-${k}`)?.scrollIntoView({ behavior: 'smooth' })}>{continentName(k)} <small>{list.length}</small></button>
+        ))}
+      </nav>
+
+      {groups.map(([k, list]) => (
+        <section key={k} id={`chub-${k}`} className="chub-group">
+          <h2>{continentName(k)}</h2>
+          <ul className="chub-list">
+            {list.map(([id, c]) => {
+              const games = c.games.map(countryGame).filter(Boolean)
+              const { done, status } = countryProgress(id, best)
+              return (
+                <li key={id} className="chub-row">
+                  <FlagImg emoji={c.page.flag} className="chub-flag" />
+                  <div>
+                    <h3><button className="chub-name" onClick={() => onOpen(id)}>{countryName(id)}</button></h3>
+                    {status !== 'none' && <span className={`cpm-st cpm-st-${status}`}>{status === 'partial' ? t('{done} / {total} completed', { done, total: games.length }) : STATUS_LABEL[status]()}</span>}
+                    <p>{pick(c.page.tagline)}</p>
+                    <div className="chub-games">
+                      {games.map(g => (
+                        <span key={g.id}>
+                          <button className="chub-game" onClick={() => onOpen(g.id)}>{g.label}</button>
+                          {g.id in best && <b className={`chub-best${best[g.id] < DONE_AT ? ' low' : ''}`}> {Math.round(best[g.id] * 100)}%</b>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
       <p className="chub-more">{t('More countries are on the way.')}</p>
     </div>
   )

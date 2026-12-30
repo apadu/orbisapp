@@ -4,7 +4,6 @@ import DailyBanner from './DailyBanner'
 import { GAME_CATALOG } from '../utils/gameCatalog'
 import { t, locale } from '../i18n'
 import { gameTag, isNewGame, addedOn } from '../utils/gameTags'
-import GameIcon from './GameIcon'
 import Icon from './Icon'
 import { TRIPOINT_QUIZZES } from '../quizzes/tripointQuizzes'
 import { useQuizOverview, rankScore } from '../utils/quizOverview'
@@ -330,15 +329,6 @@ export function summarize(results) {
   return by
 }
 
-export function timeAgo(iso) {
-  const s = (Date.now() - new Date(iso)) / 1000
-  if (s < 3600) return t('just now')
-  if (s < 86400) return t('{v}h ago', { v: Math.floor(s / 3600) })
-  if (s < 2 * 86400) return t('yesterday')
-  if (s < 30 * 86400) return t('{v}d ago', { v: Math.floor(s / 86400) })
-  return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
-}
-
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 // ── Component ──────────────────────────────────────────────────────────────
@@ -405,38 +395,27 @@ export default function QuizHub({ onSelect, countryNames = [] }) {
     <div className="qh">
       {/* ── Header ── */}
       <header className="qh-head">
-        <h1 className="qh-title">{t('Quiz Hub')}</h1>
+        <h1 className="qh-title">{t('Games')}</h1>
+        <button className="qh-random" onClick={() => { const pool = QUIZ_ITEMS.filter(q => !NOT_RANDOM.has(q.id)); onSelect(pool[Math.floor(Math.random() * pool.length)].id) }}>{t('Surprise me')}</button>
       </header>
 
-      {/* ── Daily quiz ── */}
-      {!filtering && <DailyBanner countryNames={countryNames} onOpen={() => onSelect('daily-quiz')} />}
-
-      {/* ── Continue banner ── */}
+      {/* ── Today's quiz, and the last one played ── */}
       {!filtering && (
-        lastQuiz ? (
-          <button className="qh-continue" onClick={() => onSelect(lastQuiz.item.id)}
-            style={{ '--cat': QUIZ_CATEGORIES.find(c => c.id === lastQuiz.item.cat).color }}>
-            <span className="qh-continue-icon"><GameIcon id={lastQuiz.item.id} size={28} /></span>
-            <span className="qh-continue-body">
-              <span className="qh-continue-kicker">{t('Continue playing')}</span>
-              <span className="qh-continue-name">{lastQuiz.item.label}</span>
-              <span className="qh-continue-meta">
-                {t('Last round')} {lastQuiz.result.correct}/{lastQuiz.result.total} {t('correct ·')} {timeAgo(lastQuiz.result.played_at)}
-              </span>
-            </span>
-            <span className="qh-continue-cta">{t('Play ▸')}</span>
-          </button>
-        ) : (
-          <button className="qh-continue" onClick={() => onSelect('flag')} style={{ '--cat': QUIZ_CATEGORIES[0].color }}>
-            <span className="qh-continue-icon"><GameIcon id="flag" size={28} /></span>
-            <span className="qh-continue-body">
-              <span className="qh-continue-kicker">{t('New here?')}</span>
-              <span className="qh-continue-name">{t('Start with the Flags Quiz')}</span>
-              <span className="qh-continue-meta">{t('The easiest warm-up — then work your way to Endonyms')}</span>
-            </span>
-            <span className="qh-continue-cta">{t('Play ▸')}</span>
-          </button>
-        )
+        <div className="qh-lines">
+          <DailyBanner countryNames={countryNames} onOpen={() => onSelect('daily-quiz')} />
+          {lastQuiz ? (
+            <button className="qh-line" onClick={() => onSelect(lastQuiz.item.id)}>
+              <span className="qh-line-k">{t('Continue playing')}</span>
+              <b>{lastQuiz.item.label}</b>
+              <span>{t('Last round')} {lastQuiz.result.correct}/{lastQuiz.result.total}</span>
+            </button>
+          ) : (
+            <button className="qh-line" onClick={() => onSelect('flag')}>
+              <span className="qh-line-k">{t('New here?')}</span>
+              <b>{t('Start with the Flags Quiz')}</b>
+            </button>
+          )}
+        </div>
       )}
 
       {/* ── Toolbar ── */}
@@ -453,7 +432,7 @@ export default function QuizHub({ onSelect, countryNames = [] }) {
           />
           {query ? <button className="qh-search-clear" onClick={() => setQuery('')} aria-label={t('Clear')}>✕</button> : <kbd>/</kbd>}
         </label>
-        <div className="qh-chips">
+        {(hasRatings || hasPlays) && <div className="qh-chips">
           {/* one toggle; the category tabs below have their own "All" */}
           {hasRatings && (
             <button className={`qh-chip${sort === 'rated' ? ' active' : ''}`} aria-pressed={sort === 'rated'} onClick={() => setSort(v => (v === 'rated' ? 'default' : 'rated'))}>
@@ -465,7 +444,7 @@ export default function QuizHub({ onSelect, countryNames = [] }) {
               {t('Popular this week')}
             </button>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* ── Families (big tabs), then the categories of the chosen family ── */}
@@ -552,7 +531,7 @@ export default function QuizHub({ onSelect, countryNames = [] }) {
           <section key={c.id} className="qh-section" style={{ '--cat': c.color }}>
             <div className="qh-section-head">
               <h2>{c.label}</h2>
-              <span className="qh-section-count">{catAll.length}</span>
+              {!capped && <span className="qh-section-count">{catAll.length}</span>}
               {capped && <button className="qh-see-all" onClick={() => chooseCat(c.id)}>{t('See all ({n})', { n: cards.length })} ›</button>}
             </div>
             {shown.length > 0 && <div className="qh-grid">{shown.map(card)}</div>}
@@ -581,28 +560,27 @@ export default function QuizHub({ onSelect, countryNames = [] }) {
   )
 }
 
+// "Surprise me": one of the quizzes you can play alone
+const NOT_RANDOM = new Set(['duel', 'bluff', 'spy', 'cities-romania'])
+
+// Nearly every quiz is "type, against the clock": the card says how to play only when it's something else
+const USUAL_TAG = gameTag('flag')
+const bestText = (id, st) => (GAME_CATALOG[id]?.unit ? `${st.best} ${GAME_CATALOG[id].unit.toLowerCase()}` : `${st.bestCorrect}/${st.bestTotal}`)
+
 export function QuizTile({ item, st, onSelect, rating = null }) {
   const fresh = !st && isNewGame(item.id)
+  const tag = gameTag(item.id)
   return (
-    <button className={`qh-tile${fresh ? ' qh-tile-new' : ''}`} onClick={() => onSelect(item.id)}>
+    <button className="qh-tile" onClick={() => onSelect(item.id)}>
       <HomeThumb id={item.id} />
-      <span className="qh-tile-top">
-        {rating?.ratings > 0 ? <span className="qh-tile-rating" title={t(rating.ratings === 1 ? '{r} average · 1 rating' : '{r} average · {n} ratings', { r: rating.rating.toLocaleString(locale), n: rating.ratings })}>★ {rating.rating.toLocaleString(locale, { maximumFractionDigits: 1 })}</span>
-          : fresh && <span className="qh-tile-new-badge">{t('New')}</span>}
-      </span>
+      {fresh && <span className="qh-tile-new-badge">{t('New')}</span>}
       <span className="qh-tile-name">{item.label}</span>
-      <span className="qh-tile-foot">
-        <span className="qh-tile-tag" title={gameTag(item.id)}>{gameTag(item.id, { short: !!st })}</span>
-        {st ? (
-          <span className="qh-tile-stats" title={t('{plays} game{v} · last {v2}', { plays: st.plays, v: st.plays === 1 ? '' : 's', v2: timeAgo(st.last) })}>
-            {GAME_CATALOG[item.id]?.unit
-              ? <>🏆 {st.best} {GAME_CATALOG[item.id].unit.toLowerCase()} · {st.plays}×</>
-              : <>🏆 {st.bestCorrect}/{st.bestTotal} · {st.total ? Math.round((st.correct / st.total) * 100) : 0}%</>}
-          </span>
-        ) : (
-          <span className="qh-tile-play">{t('Play ▸')}</span>
-        )}
-      </span>
+      {(st || tag !== USUAL_TAG || rating?.ratings > 0) && (
+        <span className="qh-tile-foot">
+          {st ? <span className="qh-tile-stats">{t('Best')} {bestText(item.id, st)}</span> : tag !== USUAL_TAG && <span>{tag}</span>}
+          {rating?.ratings > 0 && <span className="qh-tile-rating" title={t(rating.ratings === 1 ? '{r} average · 1 rating' : '{r} average · {n} ratings', { r: rating.rating.toLocaleString(locale), n: rating.ratings })}>★ {rating.rating.toLocaleString(locale)}</span>}
+        </span>
+      )}
     </button>
   )
 }
@@ -616,32 +594,30 @@ function VariantTile({ group, stats, onSelect }) {
     try { const v = localStorage.getItem(VAR_KEY(group.id)); return ids.includes(v) ? v : ids[0] } catch { return ids[0] }
   })
   const choose = (id) => { setPick(id); try { localStorage.setItem(VAR_KEY(group.id), id) } catch { /* private mode */ } }
-  const item = group.members.find(m => m.id === pick)
   const st = stats[pick]
   const fresh = !ids.some(id => stats[id]) && ids.some(id => isNewGame(id))
+  const long = group.members.length > 8      // A to Z: a list instead of 26 buttons
   return (
-    <div className={`qh-tile qh-variant${fresh ? ' qh-tile-new' : ''}`} role="button" tabIndex={0}
-      onClick={() => onSelect(pick)} onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) onSelect(pick) }}>
-      <HomeThumb id={pick} />
-      <span className="qh-tile-top">
+    <div className="qh-tile qh-variant">
+      <button className="qh-variant-go" onClick={() => onSelect(pick)}>
+        <HomeThumb id={pick} />
         {fresh && <span className="qh-tile-new-badge">{t('New')}</span>}
-      </span>
-      <span className="qh-tile-name">{group.label}</span>
-      <span className="qh-chips-var" role="radiogroup" aria-label={group.label}>
-        {group.members.map((m, i) => (
-          <button key={m.id} role="radio" aria-checked={m.id === pick} title={m.label}
-            className={`qh-var-chip${m.id === pick ? ' on' : ''}${stats[m.id] ? ' played' : ''}`}
-            onClick={e => { e.stopPropagation(); choose(m.id) }}>
-            {group.chips[i]}
-          </button>
-        ))}
-      </span>
-      <span className="qh-tile-foot">
-        <span className="qh-tile-tag" title={item.label}>{item.label}</span>
-        {st
-          ? <span className="qh-tile-stats">🏆 {st.bestCorrect}/{st.bestTotal}</span>
-          : <span className="qh-tile-play">{t('Play ▸')}</span>}
-      </span>
+        <span className="qh-tile-name">{group.label}</span>
+      </button>
+      {long ? (
+        <select className="qh-var-select" value={pick} onChange={e => choose(e.target.value)} aria-label={group.label}>
+          {group.members.map((m, i) => <option key={m.id} value={m.id}>{group.chips[i]}</option>)}
+        </select>
+      ) : (
+        <span className="qh-chips-var" role="radiogroup" aria-label={group.label}>
+          {group.members.map((m, i) => (
+            <button key={m.id} role="radio" aria-checked={m.id === pick} title={m.label} className={`qh-var-chip${m.id === pick ? ' on' : ''}`} onClick={() => choose(m.id)}>
+              {group.chips[i]}
+            </button>
+          ))}
+        </span>
+      )}
+      {st && <span className="qh-tile-foot"><span className="qh-tile-stats">{t('Best')} {bestText(pick, st)}</span></span>}
     </div>
   )
 }

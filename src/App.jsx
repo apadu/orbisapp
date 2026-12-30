@@ -26,7 +26,6 @@ import { useAuth } from './auth/AuthContext'
 import { startSession, trackAnswer, finishGame, flushSessions, hasActiveGame, activeGame } from './utils/results'
 import { routeFor, parseRoute, INFO_PAGES } from './utils/router'
 import { GAME_CATALOG } from './utils/gameCatalog'
-import { randomGame } from './utils/gameRegistry'
 import ConfirmLeave from './components/ConfirmLeave'
 import { useListTracking } from './utils/useListTracking'
 import StampToast from './components/StampToast'
@@ -306,7 +305,6 @@ export default function App() {
   const [locateExpired,  setLocateExpired]  = useState(false) // sprint time up
 
   // ── Globe spin: auto-on when idle (home page, quiz pages), off during any game
-  const globeSpin = page === 'home' || page === 'quiz'
 
   // ── Solo Map (Spotlight) state ───────────────────────────────────────────
   const [spotlightCurrentFeature, setSpotlightCurrentFeature] = useState(null)
@@ -609,6 +607,7 @@ export default function App() {
     setMode(m)
     setMysteryGuesses([])
     setGameWon(false)
+    setGaveUp(false)
     setFound([])
     if (m === 'mystery') pickMystery(gameCountries)
     if (m === 'border-chain') {
@@ -988,7 +987,7 @@ export default function App() {
     const name = page === 'home' ? null
       : page === 'profile' ? t('Profile')
       : page === 'privacy' ? t('Privacy Policy') : page === 'terms' ? t('Terms of Use') : page === 'credits' ? t('Credits')
-      : mode === 'quiz-hub' ? t('Quiz Hub')
+      : mode === 'quiz-hub' ? t('Games')
       : mode === 'countries' ? t('Countries') : COUNTRY_PAGES[mode] ? countryName(mode)
       : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all')
       : GAME_CATALOG[mode]?.label ?? null
@@ -1075,6 +1074,8 @@ export default function App() {
     if (mode === 'locate' && (locateGameOver || locateExpired)) finishGame('locate', { meta: { variant: locateMode } })
   }, [locateGameOver, locateExpired]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Mystery Country, after giving up: the answer in red
+  const mysteryMissed = useMemo(() => (gaveUp && mystery ? [mystery] : EMPTY_LIST), [gaveUp, mystery])
   // ── Missed features for end-states (show red on globe) ──────────────────
   const missingMissedFeatures  = missingMissedNames.map(n => countries.find(f => f.properties.NAME === n)).filter(Boolean)
   const spotlightMissedFeatures = spotlightMissedNames.map(n => countries.find(f => f.properties.NAME === n)).filter(Boolean)
@@ -1174,8 +1175,17 @@ export default function App() {
           <div className="topbar-brand" onClick={goHome} style={{ cursor: 'pointer' }}>
             <span className="topbar-logo"><img src="/icons/logo-mark.svg" width="28" height="28" alt="" /></span>
             <span className="topbar-name">Geo<span className="topbar-name-accent">Feverr</span></span>
-            <span className="topbar-tagline">{t('Geography Games')}</span>
           </div>
+          {!playing && (
+            <nav className="topbar-nav" aria-label={t('Sections')}>
+              {[['quiz-hub', t('Games')], ['countries', t('Countries')], ['globe-hub', t('Globe')]].map(([id, label]) => (
+                <a key={id} href={routeFor('quiz', id, QUIZ_MODES)} aria-current={page === 'quiz' && mode === id ? 'page' : undefined}
+                  onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGame(id) }}>{label}</a>
+              ))}
+              <a href="/profile" aria-current={page === 'profile' ? 'page' : undefined}
+                onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); guard(openProfile) }}>{t('Passport')}</a>
+            </nav>
+          )}
           {playing && (
             <button className="topbar-exit" onClick={exitGame} title={t('Leave this game')}>
               <span aria-hidden="true">✕</span> {t('Leave')}
@@ -1185,9 +1195,6 @@ export default function App() {
         <div className="topbar-auth">
           <button className="topbar-search" onClick={() => setPaletteOpen(true)} title={t('Search games')}>
             <Icon name="search" size={16} /><span className="topbar-search-text">{t('Search games')}</span><kbd>{PALETTE_SHORTCUT}</kbd>
-          </button>
-          <button className="topbar-random" onClick={() => { const g = randomGame(mode); if (g) openGame(g.id) }} title={t('Random game')} aria-label={t('Random game')}>
-            <Icon name="dice" size={17} /><span className="topbar-random-text">{t('Random')}</span>
           </button>
           <StreakBadge
             onSelectMode={openGame}
@@ -1214,7 +1221,8 @@ export default function App() {
 
       {page === 'home' && (
         <HomePage
-          onEnter={() => openGame(mode === 'quiz-hub' || QUIZ_MODES.has(mode) ? 'mystery' : mode)}
+          countries={countries}
+          gameCountries={gameCountries}
           onSelectMode={openGame}
           onProfile={openProfile}
           countryNames={gameCountryNames}
@@ -1234,7 +1242,7 @@ export default function App() {
                 : <button className="quiz-nav-back" onClick={goHome}>{t('← Home')}</button>
             )}
             <span className="quiz-nav-title">
-              {mode === 'daily-quiz' ? t('Daily Fever') : mode === 'country-grid' ? t('Country Grid') : mode === 'countries' ? t('Countries') : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all') : COUNTRY_PAGE_IDS.has(mode) ? (isRo ? COUNTRY_PAGES[mode].page.name.ro : COUNTRY_PAGES[mode].page.name.en) : COUNTRY_MAP_IDS.has(mode) ? COUNTRY_MAP_QUIZZES[mode].title : TRIPOINT_IDS.has(mode) ? TRIPOINT_QUIZZES[mode].title : LANDFORM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : DIAGRAM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : TABLE_QUIZ_IDS.has(mode) ? TABLE_QUIZZES[mode].title : QUIZ_MODES.has(mode) ? GAME_CATALOG[mode]?.label ?? t(QUIZ_LABELS[mode]) : t('Quiz Hub')}
+              {mode === 'daily-quiz' ? t('Daily Fever') : mode === 'country-grid' ? t('Country Grid') : mode === 'countries' ? t('Countries') : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all') : COUNTRY_PAGE_IDS.has(mode) ? (isRo ? COUNTRY_PAGES[mode].page.name.ro : COUNTRY_PAGES[mode].page.name.en) : COUNTRY_MAP_IDS.has(mode) ? COUNTRY_MAP_QUIZZES[mode].title : TRIPOINT_IDS.has(mode) ? TRIPOINT_QUIZZES[mode].title : LANDFORM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : DIAGRAM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : TABLE_QUIZ_IDS.has(mode) ? TABLE_QUIZZES[mode].title : QUIZ_MODES.has(mode) ? GAME_CATALOG[mode]?.label ?? t(QUIZ_LABELS[mode]) : t('Games')}
             </span>
             {QUIZ_MODES.has(mode) && mode !== 'duel' && mode !== 'bluff' && mode !== 'spy' && !TABLE_QUIZ_IDS.has(mode) && !COUNTRY_PAGE_IDS.has(mode) && !SECTION_PAGES.has(mode) && <RulesHint className="rules-hint-quiz" />}
           </div>
@@ -1362,7 +1370,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="layout" style={{ display: (page === 'game' || page === 'home') ? 'flex' : 'none' }}>
+      <div className="layout" style={{ display: page === 'game' ? 'flex' : 'none' }}>
 
         {/* ── Left rail: categories + flyouts ── */}
         {page === 'game' && (
@@ -1371,15 +1379,7 @@ export default function App() {
 
         {/* ── Globe pane ── */}
         <div className="globe-pane"><Suspense fallback={null}>
-          {page !== 'game' ? (
-            // Home / other pages: a clean decorative globe — no leftovers from the last game
-            <Globe
-              countries={countries}
-              guesses={EMPTY_LIST}
-              missed={EMPTY_LIST}
-              spinEnabled={globeSpin}
-            />
-          ) : mode === 'seas' ? (
+          {page !== 'game' ? null : mode === 'seas' ? (
             <HydroGlobe
               countries={countries}
               highlightedSea={seaGameStarted ? seaCurrent : null}
@@ -1438,7 +1438,7 @@ export default function App() {
                 mystery={mode === 'mystery' ? mystery : null}
                 gameWon={mode === 'mystery' ? gameWon : false}
                 highlighted={globeHighlighted}
-                missed={mode === 'name-all' ? nameAllMissed : mode === 'name-all-caps' ? capsAllMissed : mode === 'name-all-currencies' ? currenciesMissed : mode === 'name-all-languages' ? languagesMissed : mode === 'missing' ? missingMissedFeatures : mode === 'spotlight' ? spotlightMissedFeatures : EMPTY_LIST}
+                missed={mode === 'mystery' ? mysteryMissed : mode === 'name-all' ? nameAllMissed : mode === 'name-all-caps' ? capsAllMissed : mode === 'name-all-currencies' ? currenciesMissed : mode === 'name-all-languages' ? languagesMissed : mode === 'missing' ? missingMissedFeatures : mode === 'spotlight' ? spotlightMissedFeatures : EMPTY_LIST}
                 hiddenCountries={mode === 'missing' ? missingHidden : undefined}
                 soloMode={mode === 'spotlight' || (mode === 'name-all' && nameAllBlind)}
                 onGlobeClick={mode === 'locate' ? handleLocateClick : null}
@@ -1450,7 +1450,7 @@ export default function App() {
                     ? (([lon, lat]) => ({ lon, lat }))(geoCentroid(locateCurrent))
                     : null
                 }
-                spinEnabled={globeSpin}
+                spinEnabled={false}
                 flyToFeature={flyToFeature}
               />
             )
@@ -1479,6 +1479,7 @@ export default function App() {
             gaveUp={gaveUp}
             onGiveUp={() => {
               setGaveUp(true)
+              if (mystery) setFlyToFeature({ ...mystery, _ts: Date.now() })
               if (!practiceMode) setStats(recordGiveUp())
               if (mystery) {
                 startSession('mystery')

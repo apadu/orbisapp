@@ -7,7 +7,6 @@ import { startSession, trackAnswer, finishGame, loadResults } from '../utils/res
 import { playCorrect, playWrong, playStreak } from '../utils/sounds'
 import { t } from '../i18n'
 import { plain } from '../utils/plain'
-import Icon from './Icon'
 
 const MODE = 'higher-lower'
 const OPTIONS = [{
@@ -46,16 +45,16 @@ function useCountUp(target, run, ms = 650) {
   return v
 }
 
-function Card({ country, stat, value, revealed, state, side }) {
+function Card({ country, stat, value, revealed, state, side, children }) {
   const s = HL_STATS[stat]
   const shown = useCountUp(value, side === 'right' && revealed)
   return (
     <div className={`hl-card hl-${side}${state ? ` hl-${state}` : ''}`}>
       <FlagImg emoji={COUNTRY_INFO[country]?.flag} className="hl-flag" title={country} />
       <div className="hl-name">{shortName(country)}</div>
-      <div className="hl-stat-label">{s.icon} {s.label}</div>
-      <div className="hl-value">
-        {side === 'left' ? s.fmt(value) : revealed ? s.fmt(shown) : '?'}
+      <div className="hl-answer">
+        {side === 'left' || revealed ? <div className="hl-value">{s.fmt(side === 'left' ? value : shown)}</div> : children}
+        {state && <span className="hl-verdict" aria-hidden="true">{state === 'ok' ? '✓' : '✗'}</span>}
       </div>
     </div>
   )
@@ -157,38 +156,32 @@ export default function HigherLower({ countryNames = [] }) {
 
   return (
     <div className="arc-wrap">
-      <div className="hl-top">
-        <span className="hl-streak"><Icon name="flame" size={16} /> {streak}</span>
-        <span className="hl-q">{stat === 'population' ? t('Does {c} have more or fewer people?', { c: shortName(right) }) : t('Does {c} have a bigger or smaller area?', { c: shortName(right) })}</span>
-        <span className="hl-best">{t('Best')} {Math.max(best, streak)}</span>
+      <div className="tf-top">
+        <span className="tf-score">{t('Streak')} {streak}</span>
+        <span className="fa-progress">{t('Best')} {Math.max(best, streak)}</span>
       </div>
-
-      <div className={`hl-board${reveal ? ` hl-board-${reveal}` : ''}`} key={left}>
-        <Card country={left} stat={stat} value={s.value(left)} side="left" />
-        <div className="hl-vs">
-          {phase === 'playing' && !reveal ? (
-            <div className="hl-btns">
-              <button className="hl-btn hl-up" onClick={() => guess(true)}>{t('▲ Higher')}</button>
-              <span className="hl-vs-label">{t('vs')}</span>
-              <button className="hl-btn hl-down" onClick={() => guess(false)}>{t('▼ Lower')}</button>
-            </div>
-          ) : (
-            <span className={`hl-verdict ${reveal === 'ok' ? 'ok' : 'bad'}`}>{reveal === 'ok' ? '✓' : '✗'}</span>
-          )}
-        </div>
-        <Card country={right} stat={stat} value={s.value(right)} side="right" revealed={!!reveal || phase === 'over'} state={reveal === 'ok' ? 'ok' : reveal === 'bad' || phase === 'over' ? 'bad' : null} />
-      </div>
-
-      {phase === 'over' && (
+      {phase === 'over' ? (
         <div className="arc-over">
           <div className="arc-over-big">{streak}<small> {t('in a row')}</small></div>
           <div className="arc-over-sub">{newBest ? plain(t('🎉 New personal best!')) : t('Your best: {best}', { best: best })}</div>
           <div className="arc-over-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>
+      ) : (
+        <h2 className="hl-q">{stat === 'population' ? t('Does {c} have more or fewer people?', { c: shortName(right) }) : t('Does {c} have a bigger or smaller area?', { c: shortName(right) })}</h2>
       )}
+
+      <div className="hl-board" key={left}>
+        <Card country={left} stat={stat} value={s.value(left)} side="left" />
+        <Card country={right} stat={stat} value={s.value(right)} side="right" revealed={!!reveal || phase === 'over'} state={reveal === 'ok' ? 'ok' : reveal === 'bad' || phase === 'over' ? 'bad' : null}>
+          <div className="hl-btns">
+            <button className="hl-btn hl-up" onClick={() => guess(true)}>{t('▲ Higher')}</button>
+            <button className="hl-btn hl-down" onClick={() => guess(false)}>{t('▼ Lower')}</button>
+          </div>
+        </Card>
+      </div>
     </div>
   )
 }

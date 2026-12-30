@@ -175,7 +175,7 @@ export default function NameChain({ countryNames }) {
           </div>
           {chainView(LINKS, ' nc-chain-done')}
           <div className="arc-over-btns">
-            <button className="arc-primary" onClick={begin}>{t('▶ Play again')}</button>
+            <button className="arc-primary" onClick={begin}>{t('Play again')}</button>
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function NameChain({ countryNames }) {
   return (
     <div className="arc-wrap nc">
       <div className="tf-top">
-        <span className="tf-score">🔗 {idx + 1} / {LINKS}</span>
+        <span className="tf-score">{idx + 1} / {LINKS}</span>
         {untimed
           ? <span className="nc-free">∞ {t('Untimed')}</span>
           : <>

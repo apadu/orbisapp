@@ -9,7 +9,6 @@ import { AttemptNote, QuizResultStats, pastRounds } from './QuizStats'
 import GiveUpButton from './GiveUpButton'
 import TryNext from './TryNext'
 import QuizComments from './QuizComments'
-import GameIcon from './GameIcon'
 import ShareButton, { resultText } from './ShareButton'
 import { useChallenge, ChallengeBanner, ChallengeResult, ChallengeButton } from './Challenge'
 import { t, cn } from '../i18n'
@@ -190,7 +189,6 @@ export default function TripointQuiz({ quizId, onOpen }) {
     <div className={`tq tpq${over ? ' tq-done' : ''}${ready ? ' tq-ready' : ''}`}>
       <header className="tq-head">
         <div className="tq-title">
-          <span className="tq-icon"><GameIcon id={quizId} size={24} /></span>
           <div>
             <h2>{quiz.title}</h2>
             <p>{quiz.prompt}</p>

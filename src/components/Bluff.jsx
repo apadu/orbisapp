@@ -5,6 +5,8 @@ import { startSession, finishGame } from '../utils/results'
 import { bluffQuestion, readNumber } from '../utils/bluffQuestions'
 import { partyKey, partyRpc, newMatchId } from '../utils/party'
 import { openShare } from '../utils/shareStore'
+import { useReactions } from '../utils/useReactions'
+import { ReactionBar, ReactionBubble } from './Reactions'
 import { t, lang } from '../i18n'
 
 /**
@@ -71,6 +73,7 @@ function useBluffRoom(code, name, canOpen) {
   const send = useCallback((event, payload) => {
     chRef.current?.send({ type: 'broadcast', event, payload: { ...payload, from: me } })
   }, [me])
+  const { reactions, onReact, react } = useReactions('bluff', send)
 
   /** Host: change the state and broadcast it with the time left in the current step */
   const publish = useCallback((next) => {
@@ -159,6 +162,7 @@ function useBluffRoom(code, name, canOpen) {
         deadlineRef.current = Date.now() + (payload.remaining ?? 0)
         setDeadline(deadlineRef.current)
       })
+      ch.on('broadcast', { event: 'react' }, onReact)
       ch.on('broadcast', { event: 'hello' }, ({ payload }) => {
         if (payload.from !== me && isHostRef.current && gRef.current) publish(gRef.current)
       })
@@ -221,7 +225,7 @@ function useBluffRoom(code, name, canOpen) {
     await startRound({ ...lobbyState(cur.settings), players, order: Object.keys(players), match: newMatchId() }, 1)
   })
   const next = () => step(afterReveal)
-  return { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next }
+  return { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next, reactions, react }
 }
 
 function useSecondsLeft(deadline, active) {
@@ -238,7 +242,7 @@ function useSecondsLeft(deadline, active) {
 
 // ── The room UI ─────────────────────────────────────────────────────────────
 function Room({ code, name, onLeave, canOpen }) {
-  const { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next } = useBluffRoom(code, name, canOpen)
+  const { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next, reactions, react } = useBluffRoom(code, name, canOpen)
   const [input, setInput] = useState('')
   const [err, setErr] = useState('')
   const [mine, setMine] = useState({ round: 0, lie: '', lucky: false, vote: null })   // what I did this round
@@ -253,6 +257,8 @@ function Room({ code, name, onLeave, canOpen }) {
   const inMatch = !!g?.players[me]
   const nameOf = (id) => g?.players[id]?.name ?? present.find(p => p.id === id)?.name ?? '?'
   const colorOf = (id) => g?.players[id]?.color ?? '#999'
+  const bubble = (id) => <ReactionBubble key={reactions[id]?.at} r={reactions[id]} />
+  const reactBar = <ReactionBar game="bluff" onReact={react} />
   const midMatch = inMatch && g.phase !== 'lobby' && g.phase !== 'over'
   const room = g?.match ? roomKey(code, g.match) : null
   const my = mine.round === g?.round ? mine : { round: g?.round ?? 0, lie: '', lucky: false, vote: null }
@@ -323,9 +329,10 @@ function Room({ code, name, onLeave, canOpen }) {
           <h2>{t('Players')} <small>{present.length} / {MAX_PLAYERS}</small></h2>
           <ul className="duel-players">
             {present.map(p => (
-              <li key={p.id}><span className="duel-dot" />{p.name}{p.id === me && <em> · {t('you')}</em>}{p.id === hostId && <span className="duel-host">{t('host')}</span>}</li>
+              <li key={p.id}><span className="duel-dot" />{p.name}{p.id === me && <em> · {t('you')}</em>}{bubble(p.id)}{p.id === hostId && <span className="duel-host">{t('host')}</span>}</li>
             ))}
           </ul>
+          {present.length >= 2 && reactBar}
           {present.length < MIN_PLAYERS && <p className="duel-hint">{t('Send the link to your friends: The Bluffer needs at least 3 players.')}</p>}
         </div>
         <div className="duel-card">
@@ -359,6 +366,7 @@ function Room({ code, name, onLeave, canOpen }) {
         <li key={id} className={id === me ? 'me' : ''}>
           <span className="bluff-dot" style={{ background: colorOf(id) }} />
           <span className="bluff-pname">{nameOf(id)}{id === me && <em> · {t('you')}</em>}</span>
+          {bubble(id)}
           {g.phase === 'writing' && <span className={`duel-ready${g.ready[id] ? ' on' : ''}`}>{g.ready[id] ? t('lie ready') : t('thinking…')}</span>}
           {g.phase === 'voting' && <span className={`duel-ready${g.voted[id] || g.lucky[id] ? ' on' : ''}`}>{g.lucky[id] ? t('knows the truth') : g.voted[id] ? t('voted') : t('thinking…')}</span>}
           {g.phase === 'reveal' && g.gains[id] > 0 && <span className="bluff-gain">+{g.gains[id]}</span>}
@@ -483,6 +491,7 @@ function Room({ code, name, onLeave, canOpen }) {
       <div className="duel-card">
         <h3>{t('Score')}</h3>
         {board}
+        {reactBar}
       </div>
     </div>
   )

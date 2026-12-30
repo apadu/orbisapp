@@ -44,7 +44,6 @@ function untilMidnight() {
   const m = Math.max(1, Math.round((next - now) / 60000))
   return { h: Math.floor(m / 60), m: m % 60 }
 }
-const TIER_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 
 export default function StreakBadge({ onSelectMode }) {
   const { list, allDone, done, info, history } = useDailyChallenges()
@@ -124,7 +123,6 @@ export default function StreakBadge({ onSelectMode }) {
                   <span className="sp-q-icon"><GameIcon id={q.mode} size={18} /></span>
                   <span className="sp-q-body">
                     <span className="sp-q-meta">
-                      {q.tier && <span className={`sp-tier ${q.tier}`}>{t(TIER_LABEL[q.tier])}</span>}
                       <span className="sp-xp">+{q.xp} XP</span>
                     </span>
                     <span className="sp-q-task">{q.task}</span>

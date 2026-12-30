@@ -3,7 +3,6 @@ import { loadResults } from '../utils/results'
 import { GAME_CATALOG } from '../utils/gameCatalog'
 import { setRules } from '../utils/rulesStore'
 import { t } from '../i18n'
-import GameIcon from './GameIcon'
 import { plain } from '../utils/plain'
 import { ReadyOptions, StartButton, carryKeystrokes } from './QuizReady'
 
@@ -87,7 +86,6 @@ export default function SetupCard({ mode, icon, title, desc, options = [], rules
   return (
     <div className="setup setup-ready">
       <div className="setup-head">
-        <span className="setup-icon">{mode ? <GameIcon id={mode} size={26} strokeWidth={1.5} /> : icon}</span>
         <div className="setup-head-text">
           <h2>{plain(title)}</h2>
           <span className="setup-best">{best}</span>

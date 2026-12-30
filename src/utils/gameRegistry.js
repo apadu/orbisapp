@@ -53,7 +53,7 @@ export const GLOBE_ROWS = [
 const EXTRA = [
   { id: 'daily-quiz', icon: '📅', label: t('Daily Fever'), desc: t('Daily Fever'), group: 'quizzes' },
   { id: 'country-grid', icon: '🔲', label: t('Country Grid'), desc: t('A new 3×3 grid every day'), group: 'quizzes' },
-  { id: 'quiz-hub',   icon: '🎯', label: t('Quiz Hub'),   desc: t('Open Hub →'), group: 'quizzes' },
+  { id: 'quiz-hub',   icon: '🎯', label: t('Games'),   desc: t('All quizzes →'), group: 'quizzes' },
 ]
 
 /**

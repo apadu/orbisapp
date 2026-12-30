@@ -8,6 +8,8 @@ import { startSession, finishGame } from '../utils/results'
 import { useGameHud } from '../utils/hudStore'
 import { shareImage } from '../utils/shareCard'
 import { openShare } from '../utils/shareStore'
+import { useReactions } from '../utils/useReactions'
+import { ReactionBar, ReactionBubble } from './Reactions'
 import { t, locale } from '../i18n'
 
 /**
@@ -84,6 +86,7 @@ function useConquestRoom(code, name, names, areaOf, canOpen) {
   const send = useCallback((event, payload) => {
     chRef.current?.send({ type: 'broadcast', event, payload: { ...payload, from: me } })
   }, [me])
+  const { reactions, onReact, react } = useReactions('conquest', send)
 
   /** Host: change the state and broadcast it with the time left */
   const publish = useCallback((next) => {
@@ -112,6 +115,7 @@ function useConquestRoom(code, name, names, areaOf, canOpen) {
       deadlineRef.current = Date.now() + (payload.remaining ?? 0)
       setDeadline(deadlineRef.current)
     })
+    ch.on('broadcast', { event: 'react' }, onReact)
     ch.on('broadcast', { event: 'hello' }, ({ payload }) => {
       if (payload.from !== me && isHostRef.current && gRef.current) publish(gRef.current)
     })
@@ -159,7 +163,7 @@ function useConquestRoom(code, name, names, areaOf, canOpen) {
     return () => clearTimeout(id)
   }, [g?.phase, isHost, publish, areaOf, deadline])
 
-  return { me, status, present, g, deadline, isHost, publish, send }
+  return { me, status, present, g, deadline, isHost, publish, send, reactions, react }
 }
 
 function useSecondsLeft(deadline, active) {
@@ -178,7 +182,7 @@ const fmtArea = (km2) => (km2 >= 1e6 ? `${(km2 / 1e6).toLocaleString(locale, { m
 
 // ── The room UI ─────────────────────────────────────────────────────────────
 function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }) {
-  const { me, status, present, g, deadline, isHost, publish, send } = useConquestRoom(code, name, names, areaOf, canOpen)
+  const { me, status, present, g, deadline, isHost, publish, send, reactions, react } = useConquestRoom(code, name, names, areaOf, canOpen)
   const [input, setInput] = useState('')
   const [msg, setMsg] = useState(null)
   const [sharing, setSharing] = useState(false)
@@ -187,6 +191,8 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
   const left = useSecondsLeft(deadline, g?.phase === 'playing')
   const colorOf = (id) => g?.players[id]?.color ?? '#999'
   const nameOf = (id) => g?.players[id]?.name ?? present.find(p => p.id === id)?.name ?? '?'
+  const bubble = (id) => <ReactionBubble key={reactions[id]?.at} r={reactions[id]} />
+  const reactBar = <ReactionBar game="conquest" onReact={react} />
   const inMatch = !!g?.players[me]
   const scores = useMemo(() => (g ? tally(g, areaOf) : {}), [g, areaOf])
   const ranking = g ? [...g.order].sort((a, b) => (g.settings.by === 'area' ? scores[b].km2 - scores[a].km2 : scores[b].n - scores[a].n || scores[b].km2 - scores[a].km2)) : []
@@ -268,6 +274,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
         <li key={id} className={id === me ? 'me' : ''}>
           <span className="cq-dot" style={{ background: colorOf(id) }} />
           <span className="cq-name">{nameOf(id)}{id === me && <small> · {t('you')}</small>}</span>
+          {bubble(id)}
           <span className="cq-num">{scores[id].n}</span>
           <span className="cq-area">{fmtArea(scores[id].km2)}</span>
         </li>
@@ -287,9 +294,10 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
         </div>
         <ul className="cq-players">
           {players.map((p, i) => (
-            <li key={p.id}><span className="cq-dot" style={{ background: COLORS[i] }} />{p.name}{p.id === me && <small> · {t('you')}</small>}{i === 0 && <small> · {t('host')}</small>}</li>
+            <li key={p.id}><span className="cq-dot" style={{ background: COLORS[i] }} />{p.name}{p.id === me && <small> · {t('you')}</small>}{i === 0 && <small> · {t('host')}</small>}{bubble(p.id)}</li>
           ))}
         </ul>
+        {present.length >= 2 && reactBar}
         {present.length > MAX_PLAYERS && <p className="gg-sub">{t('The room is full: the first {n} players play.', { n: MAX_PLAYERS })}</p>}
         <div className="cq-settings">
           <div className="cq-setting">
@@ -336,6 +344,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
           <p className="gg-sub">{t('{n} of {total} countries claimed', { n: Object.keys(g.claims).length, total: names.length })}{g.settings.by === 'countries' ? ` · ${t('a tie on countries goes to the larger area')}` : ''}</p>
         </div>
         {board}
+        {reactBar}
         <button className="arc-secondary cq-share" onClick={shareCard} disabled={sharing}>{sharing ? t('Drawing…') : t('Share the map')}</button>
         {isHost
           ? <button className="arc-primary" onClick={toLobby}>{t('▶ Play again')}</button>
@@ -362,6 +371,7 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
       ) : <p className="gg-sub">{t('The match started without you: you can watch.')}</p>}
       <div className={`cq-msg${msg?.err ? ' err' : ''}`} role="status">{msg?.text ?? ''}</div>
       {board}
+      {reactBar}
       <ul className="cq-feed">
         {g.feed.map(f => (
           <li key={f.country}><span className="cq-dot" style={{ background: colorOf(f.by) }} /><b>{nameOf(f.by)}</b> {t('took')} {localName(f.country)}</li>

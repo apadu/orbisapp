@@ -124,7 +124,7 @@ export default function TrueFalse({ countryNames = [] }) {
             {log.length} {t('answered ·')} {acc}{t('% accuracy ·')} {correct > best ? plain(t('🎉 New personal best!')) : t('best {best}', { best: best })}
           </div>
           <div className="arc-over-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
           {wrong.length > 0 && (
@@ -149,14 +149,14 @@ export default function TrueFalse({ countryNames = [] }) {
   return (
     <div className="arc-wrap">
       <div className="tf-top">
-        <span className="tf-score">✓ {correct}</span>
+        <span className="tf-score">{t('Correct')} {correct}</span>
         <div className="tf-timer"><span style={{ width: `${(left / total) * 100}%` }} className={left < 10000 ? 'low' : ''} /></div>
         <span className="tf-clock">{Math.ceil(left / 1000)}s</span>
       </div>
 
       <div className={`tf-card${flash ? (flash.ok ? ' tf-flash-ok' : ' tf-flash-bad') : ''}`} key={flash?.id ?? 0}>
         {stmt?.flag && <FlagImg emoji={stmt.flag} className="tf-flag" />}
-        <div className="tf-text">{stmt?.text}</div>
+        <h2 className="tf-text">{stmt?.text}</h2>
       </div>
 
       <div className="tf-btns">

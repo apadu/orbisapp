@@ -23,10 +23,7 @@ export default function GamesSection({ section, onOpen }) {
           <p className="qh-sub">{group?.desc}</p>
         </div>
         <div className="qh-progress">
-          <div className="qh-progress-row">
-            <span>{t('{played} of {n} played', { played, n: all.length })}</span>
-          </div>
-          <div className="qh-progress-bar"><div style={{ width: `${all.length ? (played / all.length) * 100 : 0}%` }} /></div>
+          {t('{played} of {n} played', { played, n: all.length })}
         </div>
       </header>
 

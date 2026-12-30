@@ -30,8 +30,20 @@ export function setLang(l) {
   if (typeof window !== 'undefined') window.location.reload()
 }
 
-/** Load the current language's dictionaries. Must finish before any module calls t() at load time. */
+/**
+ * Load the current language's dictionaries. Must finish before any module calls t() at load time.
+ * A dropped download is tried again: without it the page would come up half in English.
+ */
 export async function loadLanguage() {
+  for (let left = 3; ; left--) {
+    try { return await loadDictionaries() } catch (e) {
+      if (left <= 0) throw e
+      await new Promise(r => setTimeout(r, 400))
+    }
+  }
+}
+
+async function loadDictionaries() {
   if (lang === 'ro') {
     const [ro, names] = await Promise.all([import('./ro'), import('./namesRo')])
     DICT = ro.RO

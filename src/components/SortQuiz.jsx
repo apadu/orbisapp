@@ -125,7 +125,7 @@ export default function SortQuiz() {
           <div className="arc-over-big">{score}<small> / {total}</small></div>
           <div className="arc-over-sub">{score === total ? plain(t('🎉 Perfect! Every single thing in its place.')) : t('Your best: {p}%', { p: Math.round(Math.max(best, score / total) * 100) })}</div>
           <div className="arc-over-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>

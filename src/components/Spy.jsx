@@ -6,6 +6,8 @@ import { localName, resolveAlias, findClosestMatch, countryAnswers } from '../ut
 import { localFlagSrc } from '../utils/flags'
 import { openShare } from '../utils/shareStore'
 import { partyKey, partyRpc, newMatchId } from '../utils/party'
+import { useReactions } from '../utils/useReactions'
+import { ReactionBar, ReactionBubble } from './Reactions'
 import { t } from '../i18n'
 
 /**
@@ -110,6 +112,7 @@ function useSpyRoom(code, name, canOpen) {
   const send = useCallback((event, payload) => {
     chRef.current?.send({ type: 'broadcast', event, payload: { ...payload, from: me } })
   }, [me])
+  const { reactions, onReact, react } = useReactions('spy', send)
 
   /** Host: change the state and broadcast it with the time left in the current step */
   const publish = useCallback((next) => {
@@ -210,6 +213,7 @@ function useSpyRoom(code, name, canOpen) {
         deadlineRef.current = Date.now() + (payload.remaining ?? 0)
         setDeadline(deadlineRef.current)
       })
+      ch.on('broadcast', { event: 'react' }, onReact)
       ch.on('broadcast', { event: 'hello' }, ({ payload }) => {
         if (payload.from !== me && isHostRef.current && gRef.current) publish(gRef.current)
       })
@@ -282,7 +286,7 @@ function useSpyRoom(code, name, canOpen) {
     await startRound({ ...lobbyState(cur.settings), players, order: Object.keys(players), match: newMatchId() }, 1)
   })
   const next = () => step(afterReveal)
-  return { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next }
+  return { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next, reactions, react }
 }
 
 function useSecondsLeft(deadline, active) {
@@ -299,7 +303,7 @@ function useSecondsLeft(deadline, active) {
 
 // ── The room UI ─────────────────────────────────────────────────────────────
 function Room({ code, name, onLeave, canOpen }) {
-  const { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next } = useSpyRoom(code, name, canOpen)
+  const { me, key, status, present, g, deadline, isHost, hostId, publish, send, start, next, reactions, react } = useSpyRoom(code, name, canOpen)
   const [card, setCard] = useState(null)          // { round, spy } or { round, country }, from the server
   const [sending, setSending] = useState(false)
   const [input, setInput] = useState('')
@@ -312,6 +316,8 @@ function Room({ code, name, onLeave, canOpen }) {
   const inMatch = !!g?.players[me]
   const nameOf = (id) => g?.players[id]?.name ?? present.find(p => p.id === id)?.name ?? '?'
   const colorOf = (id) => g?.players[id]?.color ?? '#999'
+  const bubble = (id) => <ReactionBubble key={reactions[id]?.at} r={reactions[id]} />
+  const reactBar = <ReactionBar game="spy" onReact={react} />
   const midMatch = inMatch && g.phase !== 'lobby' && g.phase !== 'over'
   const room = g?.match ? roomKey(code, g.match) : null
   const myCard = card?.round === g?.round ? card : null
@@ -386,9 +392,10 @@ function Room({ code, name, onLeave, canOpen }) {
           <h2>{t('Players')} <small>{present.length} / {MAX_PLAYERS}</small></h2>
           <ul className="duel-players">
             {present.map(p => (
-              <li key={p.id}><span className="duel-dot" />{p.name}{p.id === me && <em> · {t('you')}</em>}{p.id === hostId && <span className="duel-host">{t('host')}</span>}</li>
+              <li key={p.id}><span className="duel-dot" />{p.name}{p.id === me && <em> · {t('you')}</em>}{bubble(p.id)}{p.id === hostId && <span className="duel-host">{t('host')}</span>}</li>
             ))}
           </ul>
+          {present.length >= 2 && reactBar}
           {present.length < MIN_PLAYERS && <p className="duel-hint">{t('Send the link to your friends: The Spy needs at least 3 players.')}</p>}
         </div>
         <div className="duel-card">
@@ -462,6 +469,7 @@ function Room({ code, name, onLeave, canOpen }) {
         <li key={id} className={id === me ? 'me' : ''}>
           <span className="bluff-dot" style={{ background: colorOf(id) }} />
           <span className="bluff-pname">{nameOf(id)}{id === me && <em> · {t('you')}</em>}</span>
+          {bubble(id)}
           {g.phase === 'voting' && <span className={`duel-ready${g.voted[id] ? ' on' : ''}`}>{g.voted[id] ? t('voted') : t('thinking…')}</span>}
           {g.phase === 'reveal' && rev?.gains?.[id] > 0 && <span className="bluff-gain">+{rev.gains[id]}</span>}
           <span className="bluff-score">{g.players[id].score}</span>
@@ -605,6 +613,7 @@ function Room({ code, name, onLeave, canOpen }) {
       <div className="duel-card">
         <h3>{t('Score')}</h3>
         {board}
+        {reactBar}
       </div>
     </div>
   )

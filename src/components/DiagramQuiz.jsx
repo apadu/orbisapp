@@ -17,7 +17,6 @@ import GiveUpButton from './GiveUpButton'
 import TryNext from './TryNext'
 import QuizComments from './QuizComments'
 import { t, isRo } from '../i18n'
-import GameIcon from './GameIcon'
 import { plain } from '../utils/plain'
 import ShareButton, { resultText } from './ShareButton'
 import { useChallenge, ChallengeBanner, ChallengeResult, ChallengeButton } from './Challenge'
@@ -283,7 +282,6 @@ export default function DiagramQuiz({ quizId, onOpen, daily = null }) {
     <div className={`tq lfq dgq${over ? ' tq-done' : ''}${ready ? ' tq-ready' : ''}`}>
       <header className="tq-head">
         <div className="tq-title">
-          <span className="tq-icon"><GameIcon id={quizId} size={24} /></span>
           <div>
             <h2>{quiz.title}</h2>
             <p>{quiz.prompt}</p>
