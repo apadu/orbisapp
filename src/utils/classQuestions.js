@@ -4,6 +4,8 @@
  *   flag · map · by-capital   key = the country to name
  *   capital                   key = the country whose capital is asked for
  *   sub                       key = a county, state… of `quiz` (see data/countryMaps)
+ *   text                      a teacher's own: { text, answers, pic? }. The answers stay on the
+ *                             teacher's side (see forClass) until they're shown to everyone
  */
 import { geoArea } from 'd3-geo'
 import { COUNTRY_INFO } from './countryInfo'
@@ -23,6 +25,7 @@ export const TOPICS = [
   { id: 'capital', label: () => t('Capitals') },
   { id: 'by-capital', label: () => t('Countries by Capital') },
   { id: 'sub', label: () => t('The map of one country') },
+  { id: 'own', label: () => t('My quizzes') },
 ]
 export const AREAS = ['World', 'Europe', 'Asia', 'Africa', 'Americas', 'Oceania']
 const MIN_KM2 = 400                                     // smaller ones can't be seen on the map
@@ -44,8 +47,22 @@ export function makeQuestions({ topic, area, quiz, n }, features) {
 const division = (q) => COUNTRY_MAP_QUIZZES[q.quiz]?.map.divisions.find(d => d.id === q.key)
 const isSeat = (q) => COUNTRY_MAP_QUIZZES[q.quiz]?.kind === 'seats'
 
+/** What the class gets to see of a question before the answer */
+export const forClass = ({ answers: _secret, ...q }) => q
+
+/** Typed text compared loosely: case, accents, spaces and dashes don't count. Numbers: 1.200 = 1200, 1,5 = 1.5 */
+export function textKey(s) {
+  const v = String(s ?? '').trim()
+  if (/^[+\-−]?\d[\d\s.,]*$/.test(v)) {
+    const n = v.replace(/−/, '-').replace(/^\+/, '').replace(/[.,]$/, '')
+    return /^-?\d{1,3}([\s.,]\d{3})+$/.test(n) ? n.replace(/[\s.,]/g, '') : n.replace(/\s/g, '').replace(',', '.')
+  }
+  return norm(v) || v.toLowerCase().replace(/\s+/g, '')       // other alphabets have no a–z left
+}
+
 /** What's asked, in words (the picture is in classroom/Question.jsx) */
 export function promptOf(q) {
+  if (q.kind === 'text') return q.text
   if (q.kind === 'flag') return t('Whose flag is this?')
   if (q.kind === 'map') return t('What country is this?')
   if (q.kind === 'capital') return t('What is the capital of {country}?', { country: localName(q.key) })
@@ -55,6 +72,7 @@ export function promptOf(q) {
 }
 /** The answer that `key` stands for, in the site language */
 export function answerOf(q, key = q.key) {
+  if (q.kind === 'text') return key ?? q.answers?.[0] ?? ''
   if (q.kind === 'capital') return CAPITALS[key] ? capName(CAPITALS[key][0]) : ''
   if (q.kind !== 'sub') return localName(key)
   const d = division({ ...q, key })
@@ -67,6 +85,7 @@ const add = (m, text, key) => { const k = norm(text); if (k) m.set(k, [...new Se
 
 /** Typed text → the keys it can stand for; [] when it isn't the name of anything that could be asked */
 export function readAnswer(q, typed, features) {
+  if (q.kind === 'text') return [typed.trim()]                // only the teacher's side knows what's right
   if (q.kind === 'capital') {
     if (!capitalIndex) {
       capitalIndex = new Map()
@@ -91,4 +110,4 @@ export function readAnswer(q, typed, features) {
   return c ? [c] : []
 }
 
-export const isRight = (q, keys) => Array.isArray(keys) && (keys.includes(q.key) || (q.kind === 'flag' && keys.includes(TWINS[q.key])))
+export const isRight = (q, keys) => Array.isArray(keys) && (q.kind === 'text' ? !!q.answers?.some(a => textKey(a) === textKey(keys[0])) : keys.includes(q.key) || (q.kind === 'flag' && keys.includes(TWINS[q.key])))

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLeft, useTeacher, MAX_PUPILS } from './rooms'
 import Question from './Question'
-import { TOPICS, AREAS, makeQuestions, answerOf, isRight, promptOf } from '../../utils/classQuestions'
+import Quizzes from './Quizzes'
+import { TOPICS, AREAS, makeQuestions, answerOf, forClass, isRight, promptOf, textKey } from '../../utils/classQuestions'
 import { COUNTRY_MAP_QUIZZES } from '../../data/countryMaps'
 import { COUNTRY_PAGES, countryName } from '../../data/countryPages'
 import { useQr } from '../../utils/useQr'
 import { t, locale, continentName } from '../../i18n'
 
 const SETTINGS = 'class-settings'
-const DEFAULTS = { topic: 'flag', area: 'Europe', quiz: 'ro-counties', n: 10, secs: 30 }
+const DEFAULTS = { topic: 'flag', area: 'Europe', quiz: 'ro-counties', n: 10, secs: 30, own: '' }
 const savedSettings = () => {
   try { const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS)) }; return COUNTRY_MAP_QUIZZES[s.quiz] ? s : DEFAULTS } catch { return DEFAULTS }
 }
@@ -16,13 +17,15 @@ const QUESTIONS = 'class-questions'                       // this tab only, like
 const savedQuestions = () => { try { return JSON.parse(sessionStorage.getItem(QUESTIONS)) ?? [] } catch { return [] } }
 
 /** The teacher's screen, made to be shown to the class: no names next to right or wrong answers until the teacher asks for them. */
-export default function Teacher({ code, features, onClose }) {
+export default function Teacher({ code, features, quizzes, onClose }) {
   const { status, g, pupils, online, deadline, publish, remove, clearAnswers, close } = useTeacher(code)
   const [settings, setSettings] = useState(savedSettings)
   const [qs, setQs] = useState(savedQuestions)            // the coming questions stay on this side
   const [table, setTable] = useState(false)
   const [copied, setCopied] = useState(false)
   const [sure, setSure] = useState(false)
+  const [shown, setShown] = useState(null)               // the question whose free answers are on the screen: pupils can write anything
+  const [writing, setWriting] = useState(false)          // "My quizzes" over the lobby; the class stays open
   const left = useLeft(g.phase === 'ask' ? deadline : 0)
   const link = `${window.location.origin}/class?room=${code}`
   const qr = useQr(link)
@@ -31,9 +34,18 @@ export default function Teacher({ code, features, onClose }) {
   const here = ids.filter(id => online.includes(id))
   const answered = g.phase === 'lobby' ? 0 : ids.filter(id => pupils[id].answers[g.i]).length
   const allIn = here.length > 0 && here.every(id => pupils[id].answers[g.i])
-  const scoreOf = (id, upTo) => qs.slice(0, upTo).filter((q, i) => isRight(q, pupils[id].answers[i])).length
+  const scoreOf = (id, upTo, list = qs) => list.slice(0, upTo).filter((q, i) => isRight(q, pupils[id].answers[i])).length
 
-  const reveal = () => publish({ ...g, phase: 'answer', scores: Object.fromEntries(ids.map(id => [id, scoreOf(id, g.i + 1)])) }, 0)
+  const scores = (list = qs) => Object.fromEntries(ids.map(id => [id, scoreOf(id, g.i + 1, list)]))
+  const q = qs[g.i] ?? g.q                                // with its answers; the class has it without them
+  const reveal = () => publish({ ...g, phase: 'answer', q, scores: scores() }, 0)
+  const keepQs = (list) => { setQs(list); try { sessionStorage.setItem(QUESTIONS, JSON.stringify(list)) } catch { /* private mode */ } }
+  /** An answer the teacher hadn't thought of: right after all, for everyone who gave it */
+  const accept = (text) => {
+    const list = qs.map((x, i) => (i === g.i ? { ...x, answers: [...x.answers, text] } : x))
+    keepQs(list)
+    publish({ ...g, q: list[g.i], scores: scores(list) }, 0)
+  }
   useEffect(() => {
     if (g.phase !== 'ask' || !allIn) return
     const id = setTimeout(reveal, 700)
@@ -46,26 +58,33 @@ export default function Teacher({ code, features, onClose }) {
   }, [deadline, g.phase, g.i, pupils]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k, v) => setSettings(s => { const next = { ...s, [k]: v }; try { localStorage.setItem(SETTINGS, JSON.stringify(next)) } catch { /* private mode */ } return next })
-  const ask = (list, i) => publish({ phase: 'ask', i, n: list.length, q: list[i] }, settings.secs)
+  const ask = (list, i) => publish({ phase: 'ask', i, n: list.length, q: forClass(list[i]) }, settings.secs)
   const start = () => {
-    const list = makeQuestions(settings, features)
-    try { sessionStorage.setItem(QUESTIONS, JSON.stringify(list)) } catch { /* private mode */ }
-    setQs(list); setTable(false); clearAnswers(); ask(list, 0)
+    const list = settings.topic === 'own' ? mine?.questions ?? [] : makeQuestions(settings, features)
+    if (!list.length) return
+    keepQs(list); setTable(false); setShown(null); clearAnswers(); ask(list, 0)
   }
   const next = () => (g.i + 1 < g.n ? ask(qs, g.i + 1) : publish({ phase: 'over', n: g.n, scores: g.scores }, 0))
   const stopHere = () => publish({ phase: 'over', n: g.i + 1, scores: g.scores }, 0)
   const end = async () => { await close(); try { sessionStorage.removeItem(QUESTIONS) } catch { /* private mode */ } onClose() }
 
-  const quizzes = useMemo(() => Object.entries(COUNTRY_PAGES)
+  const mapQuizzes = useMemo(() => Object.entries(COUNTRY_PAGES)
     .map(([id, c]) => ({ name: countryName(id), games: c.games.filter(x => COUNTRY_MAP_QUIZZES[x]) }))
     .filter(c => c.games.length).sort((a, b) => a.name.localeCompare(b.name, locale)), [])
+
+  const mine = quizzes.list?.find(x => x.id === settings.own) ?? quizzes.list?.[0]
 
   // the wrong answers several pupils gave: worth a word from the teacher
   const mixups = useMemo(() => {
     if (g.phase !== 'answer') return []
-    const n = {}
-    for (const p of Object.values(pupils)) { const k = p.answers[g.i]; if (k && !isRight(g.q, k)) n[k[0]] = (n[k[0]] ?? 0) + 1 }
-    return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, c]) => `${answerOf(g.q, k)}${c > 1 ? ` (${c})` : ''}`)
+    const n = new Map()                                   // spelled a little differently is still the same answer
+    for (const p of Object.values(pupils)) {
+      const k = p.answers[g.i]
+      if (!k || isRight(g.q, k)) continue
+      const id = g.q.kind === 'text' ? textKey(k[0]) : k[0]
+      n.set(id, { key: k[0], n: (n.get(id)?.n ?? 0) + 1 })
+    }
+    return [...n.values()].sort((a, b) => b.n - a.n).slice(0, g.q.kind === 'text' ? 8 : 3).map(x => ({ key: x.key, text: `${answerOf(g.q, x.key)}${x.n > 1 ? ` (${x.n})` : ''}` }))
   }, [g, pupils])
 
   const copyTable = async () => {
@@ -84,6 +103,7 @@ export default function Teacher({ code, features, onClose }) {
     : <button className="cls-link" onClick={() => setSure(true)}>{t('Close the class')}</button>
 
   // ── Waiting for pupils ──
+  if (g.phase === 'lobby' && writing) return <Quizzes quizzes={quizzes} onClose={() => setWriting(false)} onPlay={id => { set('topic', 'own'); set('own', id); setWriting(false) }} />
   if (g.phase === 'lobby') return (
     <div className="cls-lobby">
       <section className="cls-join">
@@ -111,19 +131,23 @@ export default function Teacher({ code, features, onClose }) {
         {settings.topic === 'sub'
           ? <label>{t('Which map')}
               <select value={settings.quiz} onChange={e => set('quiz', e.target.value)}>
-                {quizzes.map(c => <optgroup key={c.name} label={c.name}>{c.games.map(id => <option key={id} value={id}>{COUNTRY_MAP_QUIZZES[id].title}</option>)}</optgroup>)}
+                {mapQuizzes.map(c => <optgroup key={c.name} label={c.name}>{c.games.map(id => <option key={id} value={id}>{COUNTRY_MAP_QUIZZES[id].title}</option>)}</optgroup>)}
               </select>
+            </label>
+          : settings.topic === 'own'
+          ? <label>{t('Which quiz')}
+              <select value={mine?.id ?? ''} disabled={!mine} onChange={e => set('own', e.target.value)}>{mine ? quizzes.list.map(x => <option key={x.id} value={x.id}>{`${x.title} (${x.questions.length})`}</option>) : <option value="">{t('None yet')}</option>}</select>
             </label>
           : <label>{t('From where')}
               <select value={settings.area} onChange={e => set('area', e.target.value)}>{AREAS.map(a => <option key={a} value={a}>{continentName(a)}</option>)}</select>
             </label>}
-        <label>{t('Questions')}
+        {settings.topic === 'own' ? <button type="button" className="cls-link" onClick={() => setWriting(true)}>{t('Write or edit')}</button> : <label>{t('Questions')}
           <select value={settings.n} onChange={e => set('n', +e.target.value)}>{[5, 10, 15, 20].map(n => <option key={n} value={n}>{n}</option>)}</select>
-        </label>
+        </label>}
         <label>{t('Time for each')}
           <select value={settings.secs} onChange={e => set('secs', +e.target.value)}>{[15, 20, 30, 45, 60].map(n => <option key={n} value={n}>{t('{n} seconds', { n })}</option>)}<option value={0}>{t('No clock')}</option></select>
         </label>
-        <button className="hn-btn" disabled={!here.length}>{t('Start')}</button>
+        <button className="hn-btn" disabled={!here.length || (settings.topic === 'own' && !mine)}>{t('Start')}</button>
       </form>
       <p className="cls-foot">{t('We save nothing about the pupils: first names and answers stay in this tab until you close the class.')} {closer}</p>
     </div>
@@ -162,7 +186,7 @@ export default function Teacher({ code, features, onClose }) {
   }
 
   // ── A question ──
-  const right = ids.filter(id => isRight(g.q, pupils[id].answers[g.i])).length
+  const right = ids.filter(id => isRight(q, pupils[id].answers[g.i])).length
   return (
     <div className="cls-play">
       <div className="cls-line"><span>{t('Question {n} of {m}', { n: g.i + 1, m: g.n })}</span><span className="cls-room">{window.location.host}/class · <b>{code}</b></span>{left != null && <b className={`cls-clock${left <= 5 ? ' low' : ''}`}>{left}</b>}</div>
@@ -175,7 +199,9 @@ export default function Teacher({ code, features, onClose }) {
       ) : (
         <div className="cls-answer">
           <p className="cls-right">{answerOf(g.q)}</p>
-          <p>{t('{n} of {m} got it right', { n: right, m: ids.length })}{mixups.length > 0 && <> · {t('Mixed up with: {list}', { list: mixups.join(', ') })}</>}</p>
+          <p>{t('{n} of {m} got it right', { n: right, m: ids.length })}{mixups.length > 0 && g.q.kind !== 'text' && <> · {t('Mixed up with: {list}', { list: mixups.map(m => m.text).join(', ') })}</>}</p>
+          {mixups.length > 0 && g.q.kind === 'text' && shown !== g.i && <p><button className="cls-link" onClick={() => setShown(g.i)}>{t('See the other answers: {n}', { n: mixups.length })}</button></p>}
+          {mixups.length > 0 && g.q.kind === 'text' && shown === g.i && <ul className="cls-also" aria-label={t('Other answers')}>{mixups.map(m => <li key={m.key}>{m.text} <button className="cls-link" onClick={() => accept(m.key)}>{t('Count it as right')}</button></li>)}</ul>}
           <div className="cls-acts">
             <button className="hn-btn" autoFocus onClick={next}>{g.i + 1 < g.n ? t('Next question') : t('See how it went')}</button>
             {g.i + 1 < g.n && <button className="cls-link" onClick={stopHere}>{t('Stop here')}</button>}

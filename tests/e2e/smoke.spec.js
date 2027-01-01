@@ -2,6 +2,11 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { setup, createRealtime, createParty, finished } from './fakes.js'
 
+// Tests with several players open their own windows; left open, their globes slow down every test after them
+test.afterEach(async ({ browser }, info) => {
+  if (info.status === 'passed') for (const c of browser.contexts()) await c.close()
+})
+
 // A saved session and a profile row: the page starts signed in as `name`
 async function signInAs(page, name, lang) {
   await page.route('**/rest/v1/profiles**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u-host', username: name }) }))
@@ -610,4 +615,132 @@ test('class mode: a teacher asks, pupils answer by first name only, and nobody e
   for (const p of [T, G]) expect(await p.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('class-')))).toEqual([])
   for (const p of [T, G]) expect(await p.evaluate(() => JSON.stringify(localStorage))).not.toContain('Ana')
   for (const p of [T, G, B, C]) expect(p.errors).toEqual([])
+})
+
+test("class mode: a teacher's own quiz, kept in the account, its answers out of the pupils' sight", async ({ browser }) => {
+  test.setTimeout(90_000)
+  const attach = createRealtime(), saved = new Map()
+  let down = true                                           // at first the table isn't there (the SQL hasn't been run)
+  const table = async (route) => {
+    const r = route.request()
+    if (down) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST205', message: 'no table' }) })
+    if (r.method() === 'POST') { for (const q of [r.postDataJSON()].flat()) saved.set(q.id, q); return route.fulfill({ status: 201, body: '' }) }
+    if (r.method() === 'DELETE') { saved.delete(new URL(r.url()).searchParams.get('id').slice(3)); return route.fulfill({ status: 204, body: '' }) }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([...saved.values()]) })
+  }
+  const open = async (url, account) => {
+    const page = await (await browser.newContext()).newPage(), got = []
+    const errors = await setup(page, { realtime: ws => { const send = ws.send.bind(ws); ws.send = m => { got.push(m.toString()); send(m) }; attach(ws) } })
+    if (account) { await signInAs(page, account); await page.route('**/rest/v1/class_quizzes**', table); await page.route('**/auth/v1/user**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u-host', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', user_metadata: { username: account }, app_metadata: {} }) })) }
+    await page.goto(url)
+    return Object.assign(page, { got, errors })
+  }
+  const T = await open('/class', 'Profa')
+  await T.getByRole('button', { name: 'Quizurile mele' }).click()
+  await T.getByRole('button', { name: 'Scrie un quiz' }).click()
+  await T.getByRole('button', { name: 'Salvează quizul' }).click()
+  await expect(T.locator('.cls-edit')).toContainText('Dă-i un nume.')
+  await T.getByLabel('Numele quizului').fill('Dunărea')
+  const row = (i) => T.locator('.cls-rows li').nth(i)
+  await row(0).getByLabel('Întrebare', { exact: true }).fill('Ce fluviu trece prin Viena?')
+  await row(0).getByLabel('Răspuns corect').fill('Dunărea; fluviul Dunărea')
+  await row(0).getByLabel('Imagine').selectOption('map')
+  await row(0).locator('[list=cls-countries]').fill('Narnia')
+  await T.getByRole('button', { name: 'Salvează quizul' }).click()
+  await expect(row(0)).toContainText('Alege o țară din listă.')
+  await row(0).locator('[list=cls-countries]').fill('Austria')
+  await T.getByRole('button', { name: 'Lipește o listă' }).click()
+  await T.locator('.cls-paste textarea').fill('Câți km are, cu aproximație? = 2850\nÎn ce mare se varsă?\tMarea Neagră\nfără răspuns')
+  await T.getByRole('button', { name: 'Adaugă-le: 2' }).click()
+  await T.getByRole('button', { name: 'Adaugă o întrebare' }).click()
+  await row(3).getByLabel('Tip').selectOption('capital'); await row(3).locator('[list=cls-countries]').fill('Ungaria')
+  await T.getByRole('button', { name: 'Salvează quizul' }).click()
+  await expect(T.locator('.cls-mine li')).toContainText(['Dunărea'])
+  await expect(T.locator('.cls-mine')).toContainText('doar în acest browser')
+  // the account works again: the quiz moves into it
+  down = false
+  await T.reload()
+  await expect.poll(() => saved.size).toBe(1)
+  expect([...saved.values()][0].questions.map(q => q.kind)).toEqual(['text', 'text', 'text', 'capital'])
+  await expect.poll(() => T.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('class-quizzes')))).toEqual([])
+
+  await T.getByRole('button', { name: 'Deschide o clasă' }).click()
+  const code = (await T.locator('.cls-code').textContent()).trim()
+  const P = []
+  for (const n of ['Ana', 'Mihai']) { const p = await open(`/class?room=${code}`); await p.getByLabel('Prenumele tău').fill(n); await p.getByRole('button', { name: 'Intră', exact: true }).click(); P.push(p) }
+  await expect(T.locator('.cls-who li')).toHaveCount(2)
+  await T.getByLabel('Despre').selectOption('own')
+  await expect(T.getByLabel('Care quiz')).toContainText('Dunărea (4)')
+  await T.getByRole('button', { name: 'Începe' }).click()
+  const say = async (p, a) => { await p.locator('.cls-form input').fill(a); await p.locator('.cls-form input').press('Enter'); await expect(p.locator('.cls-msg')).toContainText('Trimis') }
+  await expect(P[0].locator('.cls-q h2')).toHaveText('Ce fluviu trece prin Viena?')
+  await expect(P[0].locator('.cls-map .it')).toHaveCount(1)
+  await say(P[0], 'dunarea'); expect(P[1].got.join('\n')).not.toContain('Dunărea')
+  await say(P[1], 'Danubiu')
+  await expect(T.locator('.cls-answer')).toContainText('Au răspuns corect: 1 din 2')
+  await expect(P[1].locator('.cls-right')).toHaveText('Nu de data asta')
+  await expect(T.locator('.cls-answer')).not.toContainText('Danubiu')          // anything can be written: not on the projector by itself
+  await T.getByRole('button', { name: 'Vezi celelalte răspunsuri: 1' }).click()
+  await T.getByRole('button', { name: 'Consideră-l corect' }).click()          // the teacher lets it pass
+  await expect(T.locator('.cls-answer')).toContainText('Au răspuns corect: 2 din 2')
+  await expect(P[1].locator('.cls-right')).toHaveText('Corect!')
+  await T.getByRole('button', { name: 'Următoarea întrebare' }).click()
+  await say(P[0], '2.850'); await say(P[1], '28,50')
+  await expect(T.locator('.cls-answer')).toContainText('Au răspuns corect: 1 din 2')
+  await T.getByRole('button', { name: 'Oprește aici' }).click()
+  await expect(P[1].locator('.cls-note h2')).toHaveText('Corecte: 1 din 2')
+  await T.getByRole('button', { name: 'Alte întrebări' }).click()
+  await T.getByRole('button', { name: 'Scrie sau modifică' }).click()          // the class stays open meanwhile
+  await T.getByRole('button', { name: 'Șterge' }).click(); await T.locator('.cls-sure button').first().click()
+  await expect.poll(() => saved.size).toBe(0)
+  for (const p of [T, ...P]) expect(p.errors).toEqual([])
+})
+
+test('class mode: a quiz sent to a colleague by link, who keeps a copy; then the link is turned off', async ({ browser }) => {
+  test.slow()
+  const QUIZ = { id: '5f0c6c1e-8a59-4f0e-9a53-0d3b78b6ed00', title: 'Râuri', questions: [{ kind: 'text', text: 'Ce fluviu trece prin Viena?', answers: ['Dunărea'] }, { kind: 'capital', key: 'Hungary' }] }
+  const rows = new Map([[QUIZ.id, { ...QUIZ, user: 'u1', shared: false }]])
+  const open = async (url, uid) => {
+    const page = await (await browser.newContext()).newPage()
+    const errors = await setup(page)
+    const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    if (uid) {
+      await signInAs(page, uid)
+      await page.route('**/auth/v1/user**', r => json(r, { id: uid, aud: 'authenticated', role: 'authenticated', email: 'x@example.com', user_metadata: { username: uid }, app_metadata: {} }))
+      await page.addInitScript(u => { for (const k of Object.keys(localStorage)) if (k.endsWith('-auth-token')) localStorage.setItem(k, localStorage.getItem(k).replace('u-host', u)) }, uid)
+    }
+    await page.route('**/rest/v1/class_quizzes**', r => {
+      const q = r.request(), id = new URL(q.url()).searchParams.get('id')?.slice(3)
+      if (q.method() === 'POST') { const b = [q.postDataJSON()].flat()[0]; rows.set(b.id, { shared: false, ...rows.get(b.id), ...b, user: uid }); return r.fulfill({ status: 201, body: '' }) }
+      if (q.method() === 'PATCH') { const row = rows.get(id); if (row?.user !== uid) return json(r, []); Object.assign(row, q.postDataJSON()); return json(r, [{ id }]) }
+      return json(r, [...rows.values()].filter(x => x.user === uid))
+    })
+    await page.route('**/rest/v1/rpc/shared_class_quiz', r => { const x = rows.get(r.request().postDataJSON().p_id); return json(r, x?.shared ? [{ title: x.title, questions: x.questions }] : []) })
+    await page.goto(url)
+    return Object.assign(page, { errors })
+  }
+  const A = await open('/class', 'u1')
+  await A.getByRole('button', { name: 'Quizurile mele' }).click()
+  await A.getByRole('button', { name: 'Trimite unui coleg' }).click()
+  const link = await A.getByLabel('Linkul').inputValue()
+  expect(link).toMatch(/\/class\?quiz=5f0c6c1e/)
+  await A.getByRole('button', { name: 'Trimite linkul' }).click()
+  await expect(A.locator('.shp')).toBeVisible()
+  await A.keyboard.press('Escape')
+
+  const G = await open(link)                                // no account: nothing of the quiz is shown
+  await expect(G.locator('.cls-note')).toContainText('Un coleg ți-a trimis un quiz')
+  await expect(G.locator('.cls')).not.toContainText('Viena')
+  const B = await open(link, 'u2')
+  await expect(B.locator('.cls-peek li')).toHaveText(['Ce fluviu trece prin Viena? — Dunărea', /Ungaria.* — Budapesta/])
+  await B.getByRole('button', { name: 'Păstrează o copie' }).click()
+  await expect(B.locator('.cls-mine li')).toContainText(['Râuri'])
+  await expect(B).toHaveURL(/\/class$/)
+  expect([...rows.values()].map(r => [r.user, r.title, r.shared])).toEqual([['u1', 'Râuri', true], ['u2', 'Râuri', false]])
+
+  await A.getByRole('button', { name: 'Oprește linkul' }).click()
+  await expect(A.getByLabel('Linkul')).toHaveCount(0)
+  const C = await open(link, 'u3')
+  await expect(C.locator('.cls-note')).toContainText('Linkul nu mai merge')
+  for (const p of [A, B, C, G]) expect(p.errors).toEqual([])
 })

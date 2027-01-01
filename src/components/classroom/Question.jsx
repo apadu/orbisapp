@@ -50,10 +50,11 @@ function SubMap({ quiz, id }) {
 }
 
 export default function Question({ q, features }) {
+  const pic = q.kind === 'text' ? q.pic ?? {} : q          // a teacher's question can come with a picture
   return (
-    <div className={`cls-q cls-q-${q.kind}`}>
-      {q.kind === 'flag' && <img className="cls-flag" src={localFlagSrc(flagCode(COUNTRY_INFO[q.key].flag))} alt="" />}
-      {q.kind === 'map' && <WorldMap name={q.key} features={features} />}
+    <div className={`cls-q cls-q-${q.kind}${q.kind === 'text' && !q.pic ? ' plain' : ''}`}>
+      {pic.kind === 'flag' && <img className="cls-flag" src={localFlagSrc(flagCode(COUNTRY_INFO[pic.key].flag))} alt="" />}
+      {pic.kind === 'map' && <WorldMap name={pic.key} features={features} />}
       {q.kind === 'sub' && <SubMap quiz={q.quiz} id={q.key} />}
       <h2>{promptOf(q)}</h2>
     </div>
