@@ -1,4 +1,4 @@
-import { geoCentroid, geoDistance } from 'd3-geo'
+import { geoArea, geoCentroid, geoDistance } from 'd3-geo'
 import { t, locale } from '../i18n'
 
 /** Extract all [lon, lat] coordinate pairs from a GeoJSON geometry */
@@ -164,4 +164,15 @@ export function distanceLabel(km) {
   if (km < 2000) return `♨️  ${formatted} km`
   if (km < 6000) return `🌤  ${formatted} km`
   return `🧊 ${formatted} km`
+}
+
+/** A country's main body (France without Guiana, the US without Alaska): its middle and its outline */
+export function mainland(f) {
+  const g = f.geometry
+  let best = null, area = -1
+  for (const coordinates of g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]) {
+    const p = { type: 'Polygon', coordinates }, a = geoArea(p)
+    if (a > area) { area = a; best = p }
+  }
+  return { center: geoCentroid(best), ring: best.coordinates[0] }
 }

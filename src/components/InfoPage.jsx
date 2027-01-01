@@ -4,7 +4,7 @@ import { isRo, t } from '../i18n'
 // feedback form doubles as the contact channel.
 export const CONTACT_EMAIL = 'contact@geofeverr.com'
 const CONTACT_FORM = 'https://forms.gle/hDpMyhns9PD7ghdBA'
-const UPDATED = '2026-11-28'
+const UPDATED = '2027-01-01'
 // Your Ko-fi / Buy Me a Coffee page. Empty = the "Support GeoFeverr" buttons stay hidden.
 export const DONATE_URL = ''                          // e.g. 'https://ko-fi.com/geofeverr'
 
@@ -32,6 +32,8 @@ const PRIVACY_EN = () => (
     <p>Comments you post under a quiz are public, together with your username and picture. You can edit or delete them at any time. If other players report a comment, we may hide it. Quiz ratings are private: only the average is shown.</p>
     <h2>Playing with friends (“Don't Say What I Say”)</h2>
     <p>In a room, the other players see the name you type and your answers once each round ends. Answers travel live through Supabase Realtime and are not stored. Public rooms are listed with their code, the host's name and the category. Your match result is saved like any other game; if you're signed in, wins count on the public wins board.</p>
+    <h2>Class mode</h2>
+    <p>A teacher with an account opens a class; pupils join with a code and a first name (or a nickname), without an account. First names and answers travel live through Supabase Realtime to the teacher's browser only: other pupils don't receive them, and we don't store them in our database. They stay in the teacher's browser tab until the class or the tab is closed. Results from a class aren't added to any profile, leaderboard or statistic. A teacher can copy the results table for their own use; from then on, it's in their care.</p>
     <h2>Anonymous quiz statistics</h2>
     <p>When you finish a quiz, its score is also counted anonymously (no account, device or session attached) so we can show how you did compared to everyone else.</p>
     <h2>Service providers</h2>
@@ -70,6 +72,8 @@ const PRIVACY_RO = () => (
     <p>Comentariile scrise sub un quiz sunt publice, împreună cu numele de utilizator și poza ta. Le poți modifica sau șterge oricând. Dacă alți jucători raportează un comentariu, îl putem ascunde. Notele date quizurilor sunt private: se afișează doar media.</p>
     <h2>Jocul cu prietenii („Nu spune ce spun eu”)</h2>
     <p>Într-o cameră, ceilalți jucători văd numele pe care îl scrii și răspunsurile tale, după ce se termină fiecare rundă. Răspunsurile circulă în timp real prin Supabase Realtime și nu sunt stocate. Camerele publice apar în listă cu codul, numele gazdei și categoria. Rezultatul meciului se salvează ca orice alt joc; dacă ești conectat, victoriile apar în clasamentul public de victorii.</p>
+    <h2>Modul clasă</h2>
+    <p>Un profesor cu cont deschide o clasă; elevii intră cu un cod și un prenume (sau o poreclă), fără cont. Prenumele și răspunsurile circulă în timp real prin Supabase Realtime doar către browserul profesorului: ceilalți elevi nu le primesc, iar noi nu le păstrăm în baza de date. Rămân în tab-ul profesorului până când se închide clasa sau tab-ul. Rezultatele din clasă nu intră în niciun profil, clasament sau statistică. Profesorul poate copia tabelul cu rezultate pentru el; din acel moment, răspunde el de tabel.</p>
     <h2>Statistici anonime ale quizurilor</h2>
     <p>Când termini un quiz, scorul este numărat și anonim (fără cont, dispozitiv sau sesiune) ca să-ți putem arăta cum te-ai descurcat față de ceilalți.</p>
     <h2>Furnizori</h2>

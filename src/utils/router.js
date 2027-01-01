@@ -7,6 +7,7 @@
  *   /quiz              Quiz Hub
  *   /quiz/<mode>       a quiz (capital, ww2, country-wordle…)
  *   /daily             Quiz of the day
+ *   /class             class mode (a teacher and their pupils)
  *   /globe /name-all   section pages (globe games · Name them all)
  *   /countries         Countries (pick a country)
  *   /countries/<slug>  a country page (Romania, Moldova…) with its games
@@ -24,6 +25,7 @@ export function routeFor(page, mode, quizModes) {
   if (page === 'quiz') {
     if (mode === 'daily-quiz') return '/daily'
     if (mode === 'country-grid') return '/grid'
+    if (mode === 'class') return '/class'
     if (mode === 'countries') return '/countries'
     if (mode === 'globe-hub') return '/globe'
     if (mode === 'nameall-hub') return '/name-all'
@@ -42,6 +44,7 @@ export function parseRoute(pathname, { quizModes, globeModes }) {
   if (INFO_PAGES.has(head) && !id) return { page: head }
   if (head === 'daily' && !id) return { page: 'quiz', mode: 'daily-quiz' }
   if (head === 'grid' && !id) return { page: 'quiz', mode: 'country-grid' }
+  if (head === 'class' && !id) return { page: 'quiz', mode: 'class' }
   if (head === 'globe' && !id) return { page: 'quiz', mode: 'globe-hub' }
   if (head === 'name-all' && !id) return { page: 'quiz', mode: 'nameall-hub' }
   if (head === 'countries') {

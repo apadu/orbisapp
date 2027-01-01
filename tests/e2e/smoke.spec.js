@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { setup, createRealtime, createParty, finished } from './fakes.js'
 
 // A saved session and a profile row: the page starts signed in as `name`
@@ -532,4 +533,81 @@ test('match moments: what each game remembers, and nothing from a broken log', a
   expect(got.spy).toEqual(['Ana was the spy and nobody could prove it', 'Cleo got 2 votes without being the spy', 'Bo was found out, but worked out the country: Chad'])
   expect(got.conquest).toEqual(['Bo took Peru', 'Bo took 4 countries in a row', 'Ana took Malta'])
   expect(got.broken).toEqual([])
+})
+
+test('class mode: a teacher asks, pupils answer by first name only, and nobody else sees who said what', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const attach = createRealtime()
+  const open = async ({ lang = 'ro', account, url = '/class', size } = {}) => {
+    const page = await (await browser.newContext(size ? { viewport: size } : {})).newPage()
+    const got = []                                          // everything this browser received from the server
+    const errors = await setup(page, { lang, realtime: ws => { const send = ws.send.bind(ws); ws.send = m => { got.push(m.toString()); send(m) }; attach(ws) } })
+    if (account) await signInAs(page, account, lang)
+    await page.goto(url)
+    return Object.assign(page, { got, errors })
+  }
+  const G = await open()                                    // without an account: can join, can't open one
+  await expect(G.getByRole('button', { name: 'Deschide o clasă' })).toHaveCount(0)
+
+  const T = await open({ account: 'Profa' })
+  await T.getByRole('button', { name: 'Deschide o clasă' }).click()
+  const code = (await T.locator('.cls-code').textContent()).trim()
+  await expect(T.locator('.cls-qr svg')).toBeVisible()
+  const join = async (p, name) => { await p.locator('.cls-codein').fill(code); await p.getByLabel('Prenumele tău').fill(name); await p.getByRole('button', { name: 'Intră', exact: true }).click() }
+  await join(G, 'Ana')
+  await expect(G.getByRole('heading', { name: 'Ai intrat, Ana' })).toBeVisible()
+  const B = await open({ url: `/class?room=${code}`, size: { width: 390, height: 780 } })
+  await B.getByLabel('Prenumele tău').fill('Ana'); await B.getByRole('button', { name: 'Intră', exact: true }).click()
+  const C = await open({ url: `/class?room=${code}`, lang: 'en' })
+  await C.getByLabel('Your first name').fill('Zoe'); await C.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(T.locator('.cls-who li')).toHaveText([/^Ana✕/, /^Ana 2✕/, /^Zoe✕/])
+
+  // the counties of Romania, five questions, no clock
+  await T.getByLabel('Despre').selectOption('sub'); await T.getByLabel('Care hartă').selectOption('ro-counties')
+  await T.getByLabel('Întrebări').selectOption('5'); await T.getByLabel('Timp la fiecare').selectOption('0')
+  await T.getByRole('button', { name: 'Începe' }).click()
+  const say = async (p, a) => { await p.locator('.cls-form input').fill(a); await p.locator('.cls-form input').press('Enter') }
+  const keys = () => T.evaluate(() => JSON.parse(sessionStorage.getItem('class-questions')).map(q => q.key))
+  const NAMES = { ...Object.fromEntries([...readFileSync(new URL('../../src/data/countryMaps/romania.js', import.meta.url), 'utf8').matchAll(/id: '(RO-\w+)',\s+name: '([^']+)'/g)].map(m => [m[1], m[2]])) }
+  const right = (await keys()).map(k => NAMES[k]), wrong = right.map(r => (r === 'Cluj' ? 'Alba' : 'Cluj'))
+  await expect(B.locator('.cls-map .it')).toHaveCount(1)
+  await say(G, 'Narnia')
+  await expect(G.locator('.cls-msg')).toContainText('Nu recunosc numele')
+  await say(G, wrong[0]); await expect(G.locator('.cls-msg')).toHaveText(`Trimis: ${wrong[0]}`)
+  await expect(T.locator('.cls-count')).toContainText('1 din 3')
+  await say(G, right[0]); await expect(G.locator('.cls-msg')).toHaveText(`Trimis: ${right[0]}`)       // changed their mind
+  await say(B, wrong[0])
+  // a pupil's reload and the teacher's reload: nothing is lost
+  await B.reload()
+  await T.reload()
+  await expect(T.locator('.cls-count')).toContainText('2 din 3')
+  await expect(C.locator('.cls-form input')).toBeVisible()
+  await say(C, right[0])                                    // everyone has answered: the answer shows by itself
+  await expect(T.locator('.cls-right')).toHaveText(right[0])
+  await expect(T.locator('.cls-answer')).toContainText('Au răspuns corect: 2 din 3')
+  await expect(T.locator('.cls-answer')).toContainText(`Confundat cu: ${wrong[0]}`)
+  await expect(G.locator('.cls-right')).toHaveText('Corect!')
+  await T.getByRole('button', { name: 'Următoarea întrebare' }).click()
+  await say(G, right[1]); await T.getByRole('button', { name: 'Arată răspunsul' }).click()
+  await expect(C.locator('.cls-right')).toHaveText('No answer')
+  await T.getByRole('button', { name: 'Oprește aici' }).click()
+
+  // the end: the class's result for all, each pupil's own, names only when asked for
+  await expect(T.locator('.cls-over h2')).toHaveText('50% corect, toată clasa')
+  await expect(T.locator('.cls-over')).not.toContainText('Zoe')
+  await T.getByRole('button', { name: 'Rezultatele fiecărui elev' }).click()
+  await expect(T.locator('.cls-table tbody tr').first()).toHaveText('Ana2✓✓')
+  await expect(G.locator('.cls-note h2')).toHaveText('Corecte: 2 din 2')
+  await expect(C.locator('.cls-note h2')).toHaveText('1 right out of 2')
+  // no pupil's browser was ever sent another pupil's name or answer
+  const sentTo = (p) => p.got.join('\n')
+  expect(sentTo(T)).toContain('Zoe')
+  for (const p of [G, B]) expect(sentTo(p)).not.toContain('Zoe')
+  expect(sentTo(C)).not.toContain('Ana')
+
+  await T.getByRole('button', { name: 'Închide clasa' }).click(); await T.getByRole('button', { name: 'Închide', exact: true }).click()
+  await expect(G.locator('.cls-note')).toContainText('Clasa s-a încheiat')
+  for (const p of [T, G]) expect(await p.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('class-')))).toEqual([])
+  for (const p of [T, G]) expect(await p.evaluate(() => JSON.stringify(localStorage))).not.toContain('Ana')
+  for (const p of [T, G, B, C]) expect(p.errors).toEqual([])
 })

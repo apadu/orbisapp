@@ -130,6 +130,7 @@ function Friends({ onSelectMode }) {
           </button></li>
         ))}
       </ul>
+      <p className="hn-in hn-class">{t('Are you a teacher?')} <a href="/class" onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); onSelectMode('class') }}>{t('Play with the whole class')}</a></p>
     </section>
   )
 }

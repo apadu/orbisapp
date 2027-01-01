@@ -2,9 +2,9 @@ import { supabase } from '../lib/supabase'
 
 /**
  * "Got a code?" on the homepage: a room code doesn't say which game it's for, so look for
- * somebody in that room in each multiplayer game. → the invite link's path, or null
+ * somebody in that room in each multiplayer game and in class mode. → the invite link's path, or null
  */
-const ROOMS = [['duel', '/quiz/duel'], ['spy', '/quiz/spy'], ['bluff', '/quiz/bluff'], ['conquest', '/play/conquest']]
+const ROOMS = [['duel', '/quiz/duel'], ['spy', '/quiz/spy'], ['bluff', '/quiz/bluff'], ['conquest', '/play/conquest'], ['class', '/class']]
 const WAIT_MS = 5000
 
 export const cleanCode = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5)

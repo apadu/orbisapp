@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { geoArea, geoCentroid, geoDistance } from 'd3-geo'
+import { geoDistance } from 'd3-geo'
+import { mainland } from '../utils/geoUtils'
 import HomeGlobe from './HomeGlobe'
 import { resolveAlias, findClosestMatch, localName } from '../utils/aliases'
 import { gameMeta } from '../utils/gameCatalog'
@@ -25,14 +26,6 @@ function newRound(names, last = []) {
   const first = shuffle(EASY.filter(ok))[0]
   return [first, ...shuffle([...EASY, ...MORE].filter(n => ok(n) && n !== first))].filter(Boolean).slice(0, ROUND)
 }
-/** The middle of a country's main body: France without Guiana, the US without Alaska */
-function middle(f) {
-  const g = f.geometry
-  if (g.type !== 'MultiPolygon') return geoCentroid(f)
-  let best = null, area = -1
-  for (const coordinates of g.coordinates) { const p = { type: 'Polygon', coordinates }, a = geoArea(p); if (a > area) { area = a; best = p } }
-  return geoCentroid(best)
-}
 function bearing([x1, y1], [x2, y2]) {
   const [a, b, d] = [y1 * RAD, y2 * RAD, (x2 - x1) * RAD]
   return (Math.atan2(Math.sin(d) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(d)) / RAD + 360) % 360
@@ -54,7 +47,7 @@ export default function HomeQuestion({ countries, gameCountries, onSelectMode })
   useEffect(() => () => clearTimeout(wait.current), [])
 
   const target = over ? null : byName[round[i]] ?? null
-  const center = useMemo(() => (target ? middle(target) : null), [target])
+  const center = useMemo(() => (target ? mainland(target).center : null), [target])
   const solved = useMemo(() => round.filter((_, k) => answers[k] && (over || k < i)).map(n => byName[n]), [round, answers, i, over, byName])
 
   const answer = (ok) => {
@@ -70,7 +63,7 @@ export default function HomeQuestion({ countries, gameCountries, onSelectMode })
     const name = resolveAlias(typed, names) ?? findClosestMatch(typed, names)
     if (name === round[i]) { answer(true); return }
     if (!name) { setMsg({ kind: 'bad', text: t('That isn\'t a country we know — check the spelling.') }); return }
-    const from = middle(byName[name])
+    const from = mainland(byName[name]).center
     const km = Math.max(50, Math.round(geoDistance(from, center) * 6371 / 50) * 50)
     setMsg({ kind: 'bad', text: t('Not {c}. From there, go {km} km {dir}.', { c: localName(name), km: km.toLocaleString(locale), dir: DIRS()[Math.round(bearing(from, center) / 45) % 8] }) })
     setText('')

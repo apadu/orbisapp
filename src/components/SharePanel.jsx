@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { onShare, linkIn } from '../utils/shareStore'
+import { useQr } from '../utils/useQr'
 import Icon from './Icon'
 import { t } from '../i18n'
 
@@ -19,18 +20,6 @@ const APPS = [
   { id: 'x', label: 'X', color: '#111111', glyph: '𝕏', href: ({ url, bare, msg }) => (url ? `https://x.com/intent/post?text=${enc(bare)}&url=${enc(url)}` : `https://x.com/intent/post?text=${enc(msg)}`) },
   { id: 'email', label: t('Email'), color: '#5E5A52', glyph: '@', href: ({ msg, title }) => `mailto:?subject=${enc(title || 'GeoFeverr')}&body=${enc(msg)}` },
 ]
-
-function useQr(url, on) {
-  const [svg, setSvg] = useState('')
-  useEffect(() => {
-    if (!on || !url) { setSvg(''); return }
-    let live = true
-    import('qrcode').then(QR => QR.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1B2433', light: '#FBF6EC' } }))
-      .then(s => { if (live) setSvg(s) }).catch(() => {})
-    return () => { live = false }
-  }, [url, on])
-  return svg
-}
 
 export default function SharePanel() {
   const [opts, setOpts] = useState(null)

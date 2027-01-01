@@ -94,6 +94,7 @@ const FlagArena = lazy(() => import('./components/FlagArena'))
 const SortQuiz = lazy(() => import('./components/SortQuiz'))
 const Duel = lazy(() => import('./components/Duel'))
 const Bluff = lazy(() => import('./components/Bluff'))
+const ClassMode = lazy(() => import('./components/classroom/ClassMode'))
 const Spy = lazy(() => import('./components/Spy'))
 const CountryWordle = lazy(() => import('./components/CountryWordle'))
 const CountryGrid = lazy(() => import('./components/CountryGrid'))
@@ -165,7 +166,7 @@ const QUIZ_MODES = new Set([
   ...COUNTRY_PAGE_IDS,
   'countries', 'globe-hub', 'nameall-hub',
   'daily-quiz', 'country-grid', 'name-chain',
-  'higher-lower', 'true-false', 'country-wordle', 'scale-sort', 'duel', 'bluff', 'spy',
+  'higher-lower', 'true-false', 'country-wordle', 'scale-sort', 'duel', 'bluff', 'spy', 'class',
   'flags-pick', 'flags-sprint', 'flags-survival',
 ])
 
@@ -988,7 +989,7 @@ export default function App() {
     const name = page === 'home' ? null
       : page === 'profile' ? t('Profile')
       : page === 'privacy' ? t('Privacy Policy') : page === 'terms' ? t('Terms of Use') : page === 'credits' ? t('Credits')
-      : mode === 'quiz-hub' ? t('Games')
+      : mode === 'quiz-hub' ? t('Games') : mode === 'class' ? t('Class mode')
       : mode === 'countries' ? t('Countries') : COUNTRY_PAGES[mode] ? countryName(mode)
       : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all')
       : GAME_CATALOG[mode]?.label ?? null
@@ -1246,9 +1247,9 @@ export default function App() {
                 : <button className="quiz-nav-back" onClick={goHome}>{t('← Home')}</button>
             )}
             <span className="quiz-nav-title">
-              {mode === 'daily-quiz' ? t('Daily Fever') : mode === 'country-grid' ? t('Country Grid') : mode === 'countries' ? t('Countries') : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all') : COUNTRY_PAGE_IDS.has(mode) ? (isRo ? COUNTRY_PAGES[mode].page.name.ro : COUNTRY_PAGES[mode].page.name.en) : COUNTRY_MAP_IDS.has(mode) ? COUNTRY_MAP_QUIZZES[mode].title : TRIPOINT_IDS.has(mode) ? TRIPOINT_QUIZZES[mode].title : LANDFORM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : DIAGRAM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : TABLE_QUIZ_IDS.has(mode) ? TABLE_QUIZZES[mode].title : QUIZ_MODES.has(mode) ? GAME_CATALOG[mode]?.label ?? t(QUIZ_LABELS[mode]) : t('Games')}
+              {mode === 'class' ? t('Class mode') : mode === 'daily-quiz' ? t('Daily Fever') : mode === 'country-grid' ? t('Country Grid') : mode === 'countries' ? t('Countries') : mode === 'globe-hub' ? t('Globe games') : mode === 'nameall-hub' ? t('Name them all') : COUNTRY_PAGE_IDS.has(mode) ? (isRo ? COUNTRY_PAGES[mode].page.name.ro : COUNTRY_PAGES[mode].page.name.en) : COUNTRY_MAP_IDS.has(mode) ? COUNTRY_MAP_QUIZZES[mode].title : TRIPOINT_IDS.has(mode) ? TRIPOINT_QUIZZES[mode].title : LANDFORM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : DIAGRAM_IDS.has(mode) ? GAME_CATALOG[mode]?.label : TABLE_QUIZ_IDS.has(mode) ? TABLE_QUIZZES[mode].title : QUIZ_MODES.has(mode) ? GAME_CATALOG[mode]?.label ?? t(QUIZ_LABELS[mode]) : t('Games')}
             </span>
-            {QUIZ_MODES.has(mode) && mode !== 'duel' && mode !== 'bluff' && mode !== 'spy' && !TABLE_QUIZ_IDS.has(mode) && !COUNTRY_PAGE_IDS.has(mode) && !SECTION_PAGES.has(mode) && <RulesHint className="rules-hint-quiz" />}
+            {QUIZ_MODES.has(mode) && mode !== 'duel' && mode !== 'bluff' && mode !== 'spy' && mode !== 'class' && !TABLE_QUIZ_IDS.has(mode) && !COUNTRY_PAGE_IDS.has(mode) && !SECTION_PAGES.has(mode) && <RulesHint className="rules-hint-quiz" />}
           </div>
 
           <div className="quiz-content"><Suspense fallback={null}>
@@ -1266,6 +1267,8 @@ export default function App() {
               <Bluff />
             ) : mode === 'spy' ? (
               <Spy />
+            ) : mode === 'class' ? (
+              <ClassMode features={gameCountries} />
             ) : mode === 'true-false' ? (
               <TrueFalse key={mode} countryNames={gameCountryNames} />
             ) : mode === 'flags-pick' || mode === 'flags-sprint' || mode === 'flags-survival' ? (

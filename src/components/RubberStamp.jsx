@@ -13,7 +13,7 @@ export default function RubberStamp({ big, small, label, className = '' }) {
         <text className="hn-stamp-ring"><textPath href={`#${id}a`} startOffset="50%">GEOFEVERR</textPath></text>
         <text className="hn-stamp-ring"><textPath href={`#${id}b`} startOffset="50%">★ ★ ★</textPath></text>
         <text className="hn-stamp-score" x="115" y="127" style={big.length > 4 ? { fontSize: 44 } : undefined}>{big}</text>
-        <text className="hn-stamp-date" x="115" y="152" style={small ? { fontSize: Math.max(9, Math.min(22, 200 / line.length)) } : undefined}>{line}</text>
+        <text className="hn-stamp-date" x="115" y={small ? 160 : 152} style={small ? { fontSize: Math.max(9, Math.min(22, 200 / line.length)) } : undefined}>{line}</text>
       </g>
     </svg>
   )
