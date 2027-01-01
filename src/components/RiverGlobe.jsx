@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import * as THREE from 'three'
 import { prepareTexture, globeMaterial, addAtmosphere, addLights, oceanGradient, landColor, SHALLOW_OUTER, SHALLOW_INNER, SMALL_SCREEN, TEX_SCALE } from '../utils/globeFx'
+import { createGlobeDetail, startMap, lineScale, dragScale } from '../utils/globeDetail'
 import { geoEquirectangular, geoPath } from 'd3-geo'
 import GlobeControls from './GlobeControls'
 
@@ -13,8 +14,7 @@ const RIVER_FOUND   = { stroke: '#5BD18B',                   width: 3.5 }
 const RIVER_MISSED  = { stroke: '#ef4444',                   width: 3.0 }
 
 function redrawRivers(canvas, countries, rivers, foundNames, missedNames) {
-  const ctx  = canvas.getContext('2d')
-  ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0)   // drawn in 4096-px units at any texture size
+  const ctx = startMap(canvas), k = lineScale(canvas)
   const proj = geoEquirectangular()
     .scale(CANVAS_W / (2 * Math.PI))
     .translate([CANVAS_W / 2, CANVAS_H / 2])
@@ -31,7 +31,7 @@ function redrawRivers(canvas, countries, rivers, foundNames, missedNames) {
     ctx.fillStyle = landColor(f.properties.NAME)
     ctx.fill()
     ctx.strokeStyle = '#071a42'
-    ctx.lineWidth = 0.7
+    ctx.lineWidth = 0.7 * k
     ctx.stroke()
   }
 
@@ -42,7 +42,7 @@ function redrawRivers(canvas, countries, rivers, foundNames, missedNames) {
     ctx.beginPath()
     path(f)
     ctx.strokeStyle = RIVER_UNFOUND.stroke
-    ctx.lineWidth   = RIVER_UNFOUND.width
+    ctx.lineWidth   = RIVER_UNFOUND.width * k
     ctx.lineCap     = 'round'
     ctx.lineJoin    = 'round'
     ctx.stroke()
@@ -54,7 +54,7 @@ function redrawRivers(canvas, countries, rivers, foundNames, missedNames) {
     ctx.beginPath()
     path(f)
     ctx.strokeStyle = RIVER_FOUND.stroke
-    ctx.lineWidth   = RIVER_FOUND.width
+    ctx.lineWidth   = RIVER_FOUND.width * k
     ctx.lineCap     = 'round'
     ctx.lineJoin    = 'round'
     ctx.stroke()
@@ -66,7 +66,7 @@ function redrawRivers(canvas, countries, rivers, foundNames, missedNames) {
     ctx.beginPath()
     path(f)
     ctx.strokeStyle = RIVER_MISSED.stroke
-    ctx.lineWidth   = RIVER_MISSED.width
+    ctx.lineWidth   = RIVER_MISSED.width * k
     ctx.lineCap     = 'round'
     ctx.lineJoin    = 'round'
     ctx.stroke()
@@ -79,6 +79,8 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
   const sphereRef  = useRef(null)
   const texRef     = useRef(null)
   const canvasRef  = useRef(null)
+  const detailRef = useRef(null)   // the sharp picture of the part in view, from close up
+  const paintRef = useRef(null)
   const camRef     = useRef(null)
   const animRef    = useRef(null)
   const drag       = useRef({ active: false, prev: { x: 0, y: 0 } })
@@ -137,9 +139,12 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.06 })))
 
+    const detail = detailRef.current = createGlobeDetail({ camera, sphere, renderer, paint: (c) => paintRef.current?.(c) })
+
     const animate = () => {
       animRef.current = requestAnimationFrame(animate)
-      if (autoRotate.current && !drag.current.active && spinRef.current) sphere.rotation.y += 0.0008
+      if (autoRotate.current && !drag.current.active && spinRef.current) sphere.rotation.y += 0.0008 * dragScale(camera)
+      detail.update()
       renderer.render(scene, camera)
     }
     animate()
@@ -156,6 +161,7 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
     return () => {
       window.removeEventListener('resize', onResize)
       cancelAnimationFrame(animRef.current)
+      detail.dispose()
       renderer.dispose()
       if (el.contains(renderer.domElement)) el.removeChild(renderer.domElement)
     }
@@ -163,8 +169,10 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
 
   useEffect(() => {
     if (!canvasRef.current || !texRef.current) return
-    redrawRivers(canvasRef.current, countries, rivers, foundNames, missedNames)
+    paintRef.current = (c) => redrawRivers(c, countries, rivers, foundNames, missedNames)
+    paintRef.current(canvasRef.current)
     texRef.current.needsUpdate = true
+    detailRef.current?.refresh()
   }, [foundNames, missedNames, countries, rivers])
 
   const pauseAutoRotate = useCallback(() => {
@@ -182,8 +190,8 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
       const dy = e2.clientY - drag.current.prev.y
       const sphere = sphereRef.current
       if (sphere) {
-        sphere.rotation.y += dx * 0.004
-        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004))
+        sphere.rotation.y += dx * 0.004 * dragScale(camRef.current)
+        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004 * dragScale(camRef.current)))
       }
       drag.current.prev = { x: e2.clientX, y: e2.clientY }
     }
@@ -211,8 +219,8 @@ export default function RiverGlobe({ countries, rivers, foundNames, missedNames,
     const dy = t.clientY - drag.current.prev.y
     const sphere = sphereRef.current
     if (sphere) {
-      sphere.rotation.y += dx * 0.005
-      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005))
+      sphere.rotation.y += dx * 0.005 * dragScale(camRef.current)
+      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005 * dragScale(camRef.current)))
     }
     drag.current.prev = { x: t.clientX, y: t.clientY }
   }, [])

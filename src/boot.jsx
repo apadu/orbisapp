@@ -11,9 +11,13 @@ import { AuthProvider } from './auth/AuthContext'
 import AuthModal from './components/AuthModal'
 import SharePanel from './components/SharePanel'
 import ErrorBoundary from './components/ErrorBoundary'
+import { startAnswerFx } from './utils/answerFx'
 import { installGlobalErrorHandlers } from './utils/errorReporter'
 
 installGlobalErrorHandlers()
+startAnswerFx()
+// iPhones only show a button as pressed (:active) when the page listens for touches
+document.addEventListener('touchstart', () => {}, { passive: true })
 
 // /admin is its own screen (no globe, no game code): only loaded when you open it
 const AdminPage = lazy(() => import('./components/admin/AdminPage'))

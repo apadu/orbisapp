@@ -144,7 +144,6 @@ export default function LocatePanel({
       <>
         <div className="panel-header"><h2>{plain(t('📍 Pinpoint Country'))}</h2></div>
         <div className="locate-gameover">
-          <div className="locate-gameover-icon">💀</div>
           <div className="locate-gameover-title">{t('Game Over')}</div>
           <div className="locate-gameover-country">
             {clickResult
@@ -163,8 +162,8 @@ export default function LocatePanel({
             </div>
           </div>
           <div className="locate-again-row">
-            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('▶ Play again')}</button>
-            <button className="new-game-btn" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
+            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('Play again')}</button>
+            <button className="arc-secondary" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
           </div>
           {onOpen && <NextGame mode="locate" accuracy={history.length ? correctCount / history.length : 0} onOpen={onOpen} />}
         </div>
@@ -179,7 +178,6 @@ export default function LocatePanel({
       <>
         <div className="panel-header"><h2>{plain(t('📍 Pinpoint Country'))}</h2></div>
         <div className="locate-gameover">
-          <div className="locate-gameover-icon">⏱</div>
           <div className="locate-gameover-title">{t('Time\'s Up!')}</div>
           <div className="locate-gameover-stats">
             <div className="locate-stat">
@@ -196,8 +194,8 @@ export default function LocatePanel({
             </div>
           </div>
           <div className="locate-again-row">
-            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('▶ Play again')}</button>
-            <button className="new-game-btn" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
+            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('Play again')}</button>
+            <button className="arc-secondary" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
           </div>
           {onOpen && <NextGame mode="locate" accuracy={history.length ? correctCount / history.length : 0} onOpen={onOpen} />}
         </div>
@@ -215,7 +213,6 @@ export default function LocatePanel({
       <>
         <div className="panel-header"><h2>{plain(t('📍 Pinpoint Country'))}</h2></div>
         <div className="locate-gameover">
-          <div className="locate-gameover-icon">🏁</div>
           <div className="locate-gameover-title">{t('Game finished')}</div>
           <div className="locate-gameover-country">{scoreLabel(avg).text} · {t('{avg} pts per country on average', { avg })}</div>
           <div className="locate-gameover-stats">
@@ -239,8 +236,8 @@ export default function LocatePanel({
             </div>
           )}
           <div className="locate-again-row">
-            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('▶ Play again')}</button>
-            <button className="new-game-btn" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
+            <button className="new-game-btn na-start-default" onClick={playAgain}>{t('Play again')}</button>
+            <button className="arc-secondary" onClick={onNewGame}>{plain(t('⚙ Settings'))}</button>
           </div>
           {onOpen && <NextGame mode="locate" accuracy={avg / 1000} onOpen={onOpen} />}
         </div>

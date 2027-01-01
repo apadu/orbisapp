@@ -31,7 +31,6 @@ export default function GiveUpButton({ onConfirm, label = 'Give up', armedLabel 
       onClick={click}
       title={armed ? t('Click again to give up') : t('Give up and reveal the answers')}
     >
-      <span className="giveup-icon" aria-hidden="true">🏳️</span>
       <span className="giveup-label">{armed ? t(armedLabel) : t(label)}</span>
       {armed && <span className="giveup-timer" style={{ animationDuration: `${ARM_MS}ms` }} />}
     </button>

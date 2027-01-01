@@ -178,8 +178,14 @@ test("Don't Say What I Say: a whole match between two players", async ({ browser
   await expect(A.locator('.duel-board')).toContainText('Același răspuns!')
   await round('Narnia', 'Italia')                                 // A: not in the category
   await round('Atlantida', 'Spania')                              // A is out
-  await expect(B.locator('.duel-over h2')).toContainText('Ai câștigat')
-  await expect(A.locator('.duel-over h2')).toContainText('Maria')
+  await expect(B.locator('.match-end h2')).toContainText('Ai câștigat')
+  await expect(A.locator('.match-end h2')).toContainText('Maria')
+  // what the match is remembered for, the same for both
+  for (const p of [A, B]) {
+    await expect(p.locator('.match-end .hn-stamp')).toContainText('Maria')
+    await expect(p.locator('.match-moments')).toContainText('Alex, Maria au spus același lucru: Franța')
+    await expect(p.locator('.match-moments')).toContainText('Alex a scris „Atlantida”')
+  }
   await second.close()
 })
 
@@ -223,6 +229,7 @@ test('World Conquest: a signed-in host, a guest joins with a name of their own',
   // the clock runs out: the winner is announced and the map can be shared as a picture
   await A.clock.fastForward('03:10')
   await expect(A.getByRole('heading', { name: 'You conquered the world!' })).toBeVisible({ timeout: 20_000 })
+  await expect(A.locator('.match-moments div').first()).toContainText('Alex took Russia')
   await A.getByRole('button', { name: 'Share the map' }).click()
   await expect(A.locator('.shp-img')).toBeVisible()                        // the share panel, with the picture
   await expect(A.locator('.shp-app')).toHaveCount(5)
@@ -379,4 +386,150 @@ test('a dropped dictionary download is retried, not shown half in English', asyn
   await page.goto('/quiz')
   await expect(page.locator('.qh-title')).toHaveText('Jocuri')
   expect(dropped).toBeGreaterThan(1)
+})
+
+test('the passport: a visa won, the tabs, and picking a country without one', async ({ page }) => {
+  const won = ['ro-counties', 'ro-seats', 'ro-quiz'].map((mode, i) => ({ ...finished(1)[0], client_id: `v${i}`, mode, correct: 10, total: 10 }))
+  await setup(page, { results: won })
+  await page.goto('/profile')
+  await page.locator('.pcover').click()                    // the cover, on the first visit
+  await expect(page.locator('.pcover')).toHaveCount(0)
+  await expect(page.locator('.visa')).toHaveCount(1)
+  for (const [tab, what] of [['Ștampile', '.passport-slot'], ['Realizări', '.jr-entry'], ['Jocurile mele', '.pp-table-row']]) {
+    await page.getByRole('tab', { name: tab }).click()
+    await expect(page.locator(what).first()).toBeVisible()
+  }
+})
+
+test('the passport without visas leads to the countries', async ({ page }) => {
+  await setup(page)
+  await page.addInitScript(() => localStorage.setItem('geofeverr-passport-opened', '1'))
+  await page.goto('/profile')
+  await page.locator('.visas-empty button').click()
+  await expect(page).toHaveURL(/\/countries$/)
+})
+
+test('Neighbors: giving up shows the summary, names in the site language', async ({ page }) => {
+  test.slow()                                              // the globe is slow without a graphics card
+  await setup(page)
+  await page.goto('/play/neighbor')
+  const panel = page.locator('.panel-float')
+  await expect(panel.locator('.neighbor-target-name')).toBeVisible({ timeout: 60_000 })
+  // "Give up" asks for a second click within a few seconds, so try again if the page was too slow for it
+  await expect(async () => {
+    if (await panel.locator('.giveup').count()) await panel.locator('.giveup').click({ clickCount: 2, delay: 50, timeout: 10_000 })
+    await expect(panel.locator('.gs-score')).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 90_000 })
+  await expect(panel.locator('.na-counter')).toBeHidden()   // the score is shown once
+  const target = await panel.locator('.neighbor-target-name').textContent()
+  await expect(panel.locator('.guess-name').last()).toHaveText(target)
+})
+
+test('the random button in the top bar opens a quiz, and another one from inside it', async ({ page }) => {
+  await setup(page)
+  await page.goto('/')
+  await page.locator('.topbar-random').click()
+  await expect(page).toHaveURL(/\/quiz\/[a-z0-9-]+$/)
+  const first = page.url()
+  await page.locator('.topbar-random').click()
+  await expect(page).not.toHaveURL(first)
+})
+
+test('the globe from close up: the part in view is painted sharp, and only then', async ({ page }) => {
+  test.slow()
+  const errors = await setup(page)
+  const tiles = []
+  page.on('response', r => { if (r.url().includes('/data/globe/relief/')) tiles.push(r.status()) })
+  await page.goto('/play/mountains')
+  const zoom = page.locator('.globe-ctrl button')
+  await expect(zoom.first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('canvas[data-sharp]')).toHaveCount(0)
+  expect(tiles).toEqual([])                                   // nothing extra to download until someone zooms in
+  for (let i = 0; i < 3; i++) { await zoom.first().click(); await page.waitForTimeout(600) }
+  await expect(page.locator('canvas[data-sharp]')).toHaveCount(1, { timeout: 60_000 })
+  await expect.poll(() => tiles.length, { timeout: 30_000 }).toBeGreaterThan(0)
+  expect(tiles.every(s => s === 200)).toBe(true)
+  await page.locator('.globe-ctrl button').nth(3).click()     // back out
+  for (let i = 0; i < 3; i++) { await zoom.nth(1).click(); await page.waitForTimeout(600) }
+  await expect(page.locator('canvas[data-sharp]')).toHaveCount(0, { timeout: 30_000 })
+  expect(errors).toEqual([])
+})
+
+test('every game answers the same way: wrong shakes the box, right tints it green, buttons give when pressed', async ({ page }) => {
+  const errors = await setup(page)
+  // what ran on an element, by the frames it was given
+  await page.addInitScript(() => {
+    window.__fx = []
+    const run = Element.prototype.animate
+    Element.prototype.animate = function (frames, opts) { window.__fx.push({ el: this.id || this.className, frames: JSON.stringify(frames) }); return run.call(this, frames, opts) }
+  })
+  const fx = () => page.evaluate(() => window.__fx.splice(0))
+  const shook = l => l.some(x => x.frames.includes('translateX')), green = l => l.some(x => x.frames.includes('46,125,87'))
+
+  for (const [path, box] of [['/', '#home-answer'], ['/quiz/jp-quiz', '.tq-input'], ['/quiz/country-grid', '.tq-input']]) {
+    await page.goto(path)
+    const input = page.locator(box).first()
+    await expect(input).toBeVisible()
+    if (path.endsWith('grid')) await page.locator('.cg-cell').first().click()
+    await fx()
+    await input.fill('Narnia'); await input.press('Enter')
+    let seen = []
+    await expect.poll(async () => { seen.push(...await fx()); return shook(seen) }, { message: path }).toBe(true)
+    expect(green(seen)).toBe(false)
+  }
+  await page.goto('/quiz/jp-quiz')
+  await page.locator('.tq-input').first().pressSequentially('Tokio', { delay: 20 })
+  let seen = []
+  await expect.poll(async () => { seen.push(...await fx()); return green(seen) }).toBe(true)
+  expect(shook(seen)).toBe(false)
+
+  await page.goto('/')
+  const btn = page.locator('.hn-btn-go').first(), scale = () => btn.evaluate(b => Number(getComputedStyle(b).scale))
+  await btn.hover(); await page.mouse.down()
+  await expect.poll(scale).toBeCloseTo(0.97, 2)
+  await page.mouse.up()
+  expect(errors).toEqual([])
+})
+
+test('a visa just won: the slip with the stamp opens the passport, where the visa is new once', async ({ page }) => {
+  const errors = await setup(page)
+  await page.addInitScript(() => localStorage.setItem('geofeverr-passport-opened', '1'))
+  await page.goto('/quiz/za-capitals')
+  const input = page.locator('input').first()
+  await input.click(); await input.press('Enter')
+  for (const a of ['Bhisho', 'Bloemfontein', 'Johannesburg', 'Pietermaritzburg', 'Polokwane', 'Nelspruit', 'Mafikeng', 'Kimberley', 'Cape Town']) await input.fill(a)
+  const toast = page.locator('.stamp-toast')
+  await expect(toast).toContainText('Viză nouă în pașaport!')
+  await expect(toast).toContainText('Africa de Sud · Turist')
+  await toast.locator('.stamp-toast-open').click()
+  await expect(toast).toHaveCount(0)
+  await expect(page).toHaveURL(/profile/)
+  await expect(page.locator('.visa.fresh')).toHaveCount(1)
+  await page.waitForTimeout(1500)
+  await page.reload()
+  await expect(page.locator('.visa')).toHaveCount(1)
+  await expect(page.locator('.visa.fresh')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('match moments: what each game remembers, and nothing from a broken log', async () => {
+  const m = await import('../../src/utils/moments.js')
+  const got = (() => {
+    const players = { a: { name: 'Ana' }, b: { name: 'Bo' }, c: { name: 'Cleo' } }, same = x => x
+    const line = l => l.map(x => x.text)
+    const lie = (text, authors, voters) => ({ text, authors, voters })
+    return {
+      bluff: line(m.bluffMoments({ players, log: [
+        { lies: [lie('Pluto', ['a'], ['b', 'c'])], found: [] }, { lies: [lie('42', ['a', 'c'], ['b'])], found: ['c'] }, { lies: [], found: ['c'] }] })),
+      spy: line(m.spyMoments({ players, log: [
+        { spy: 'a', outcome: 'escaped', country: 'Italy', votes: { b: 'c', c: 'b', a: 'c' } }, { spy: 'b', outcome: 'guessed', country: 'Chad', votes: { a: 'b', c: 'a' } }] }, same)),
+      conquest: line(m.conquestMoments({ players, claims: { Malta: 'a', Chad: 'b', Peru: 'b', Cuba: 'b', Mali: 'b' } }, same, { Malta: 1, Chad: 9, Peru: 10, Cuba: 3, Mali: 8 })),
+      broken: [null, 7, [null], [{ lies: 'x', found: { a: 1 } }], [{ spy: 'nobody', votes: 3 }], [{ a: null }]].flatMap(log => [
+        m.bluffMoments({ players, log }), m.spyMoments({ players, log }, same), m.duelMoments({ players, log }, same)]).flat(),
+    }
+  })()
+  expect(got.bluff).toEqual(['“Pluto”, by Ana. Victims: Bo, Cleo', 'Bo fell for 2 lies', 'Cleo found the truth 2 times'])
+  expect(got.spy).toEqual(['Ana was the spy and nobody could prove it', 'Cleo got 2 votes without being the spy', 'Bo was found out, but worked out the country: Chad'])
+  expect(got.conquest).toEqual(['Bo took Peru', 'Bo took 4 countries in a row', 'Ana took Malta'])
+  expect(got.broken).toEqual([])
 })

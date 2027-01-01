@@ -126,7 +126,7 @@ export default function AntipodePanel({ onGlobe }) {
             ))}
           </div>
           <div className="gg-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>

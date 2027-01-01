@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
+import { dragSheet, settleMs, resist } from '../utils/sheetDrag'
 
 /** true while the viewport is phone-sized */
 export function useIsMobile(query = '(max-width: 700px)') {
@@ -102,48 +103,65 @@ export function snapHeights() {
   return { mini: 118, peek: Math.round(vh * 0.46), full: Math.round(vh - 58) }
 }
 
+/** Where the sheet stops: the nearest height, or for a flick the next one in its direction (a long and hard one can skip a stop) */
+function snapAfter(h, up, moved, hs = snapHeights()) {
+  const near = (y, list) => list.reduce((a, b) => (Math.abs(hs[b] - y) < Math.abs(hs[a] - y) ? b : a))
+  if (Math.abs(up) < 0.35) return near(h, SNAPS)
+  const ahead = SNAPS.filter(k => (up > 0 ? hs[k] > h + 8 : hs[k] < h - 8))
+  return ahead.length ? near(h + Math.sign(up) * Math.min(Math.abs(up) * 160, Math.abs(moved) * 4), ahead) : up > 0 ? 'full' : 'mini'
+}
+
 /**
- * Drag handle at the top of the game panel on phones. Drag to resize; it snaps to
- * mini (just the header), peek (about half the screen) or full. Tap toggles peek ↔ full.
+ * The game panel on phones: pull it by the handle, or from anywhere once its content has nothing to scroll that way.
+ * It stops at mini (just the header), peek (about half the screen) or full. A tap on the handle toggles peek ↔ full.
  */
 export function SheetHandle({ snap, onSnap, panelRef }) {
-  const st = useRef(null)
-  const [dragging, setDragging] = useState(false)
+  const grip = useRef(null)
+  const now = useRef(snap)
+  useEffect(() => { now.current = snap }, [snap])
 
-  const onPointerDown = (e) => {
-    const panel = panelRef.current
-    if (!panel) return
-    st.current = { y: e.clientY, h: panel.getBoundingClientRect().height, moved: false }
-    setDragging(true)
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-  }
-  const onPointerMove = (e) => {
-    const s = st.current, panel = panelRef.current
-    if (!s || !panel) return
-    const dy = s.y - e.clientY
-    if (Math.abs(dy) > 6) s.moved = true
-    const { mini, full } = snapHeights()
-    panel.style.height = `${Math.max(mini - 30, Math.min(full, s.h + dy))}px`
-  }
-  const onPointerUp = () => {
-    const s = st.current, panel = panelRef.current
-    st.current = null
-    setDragging(false)
-    if (!s || !panel) return
-    if (!s.moved) { panel.style.height = ''; onSnap(snap === 'full' ? 'peek' : snap === 'peek' ? 'full' : 'peek'); return }
-    const h = panel.getBoundingClientRect().height
-    panel.style.height = ''
-    const hs = snapHeights()
-    const best = SNAPS.reduce((a, b) => (Math.abs(hs[b] - h) < Math.abs(hs[a] - h) ? b : a))
-    onSnap(best)
-  }
+  useEffect(() => {
+    const panel = panelRef.current, shell = panel?.closest('.app-shell')
+    if (!panel || !shell) return
+    const globe = shell.querySelector('.globe-pane')
+    let from = 0, h = 0
+    const stop = dragSheet(panel, {
+      handle: '.sheet-handle',
+      canPull: down => (down ? now.current !== 'mini' : now.current !== 'full'),
+      onStart: () => {
+        from = h = panel.getBoundingClientRect().height      // also mid-way, if it's caught while moving
+        panel.style.height = `${from}px`
+        if (globe) globe.style.transition = 'none'
+        grip.current?.classList.add('dragging')
+      },
+      onMove: dy => {
+        const { mini, full } = snapHeights()
+        const y = from - dy
+        h = y > full ? full + resist(y - full) : y < mini ? mini + resist(y - mini) : y
+        panel.style.height = `${h}px`
+        // pulled down, the globe moves to the middle of the free part; it's resized only once, at the end
+        if (globe) globe.style.translate = `0 ${Math.max(0, (from - h) / 2)}px`
+      },
+      onEnd: (dy, v) => {
+        const next = snapAfter(h, -v, dy)
+        shell.style.setProperty('--sheet-t', `${settleMs(snapHeights()[next] - h, v)}ms`)
+        grip.current?.classList.remove('dragging')
+        panel.style.height = ''
+        if (globe) { void globe.offsetHeight; globe.style.transition = globe.style.translate = '' }
+        if (next === 'mini') panel.scrollTop = 0
+        onSnap(next)
+      },
+    })
+    return () => { stop(); panel.style.height = ''; if (globe) globe.style.transition = globe.style.translate = ''; shell.style.removeProperty('--sheet-t') }
+  }, [panelRef, onSnap])
 
+  const toggle = () => {
+    panelRef.current?.closest('.app-shell')?.style.removeProperty('--sheet-t')
+    onSnap(snap === 'peek' ? 'full' : 'peek')
+  }
   return (
-    <div
-      className={`sheet-handle${dragging ? ' dragging' : ''}`}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-      role="button" aria-label={snap === 'full' ? t('Show more of the globe') : t('Expand the panel')}
-    >
+    <div ref={grip} className="sheet-handle" onClick={toggle}
+      role="button" aria-label={snap === 'full' ? t('Show more of the globe') : t('Expand the panel')}>
       <span />
     </div>
   )

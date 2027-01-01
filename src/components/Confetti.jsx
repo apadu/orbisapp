@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-const COLORS = ['#FF7A3D', '#f97316', '#22c55e', '#3b82f6', '#eab308', '#ec4899', '#06b6d4']
+const COLORS = ['#E8622A', '#A8400F', '#1B2433', '#2E7D57', '#FBF6EC', '#D9A441']
 
 export default function Confetti({ active }) {
   const canvasRef = useRef(null)
@@ -8,7 +8,7 @@ export default function Confetti({ active }) {
   const particles = useRef([])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')

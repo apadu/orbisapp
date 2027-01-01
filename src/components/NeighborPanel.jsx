@@ -107,7 +107,6 @@ export default function NeighborPanel({ target, neighbors, found, missed, done, 
       {/* Win banner */}
       {allFound && (
         <div className="win-banner">
-          <span className="win-emoji">🎉</span>
           <div>
             <strong>{t('Perfect!')}</strong>
             <p>{t('All')} {total} {t('neighbors of')} {cn(targetName)} {t('found!')}</p>
@@ -164,7 +163,7 @@ export default function NeighborPanel({ target, neighbors, found, missed, done, 
             {[...found].reverse().map(n => (
               <li key={n} className="guess-item">
                 <span className="guess-swatch" style={{ background: '#5BD18B' }} />
-                <span className="guess-name">{n}</span>
+                <span className="guess-name">{cn(n)}</span>
                 <span className="guess-dist" style={{ color: '#5BD18B' }}>+100</span>
               </li>
             ))}
@@ -180,7 +179,7 @@ export default function NeighborPanel({ target, neighbors, found, missed, done, 
             {[...history].reverse().map((h, i) => (
               <li key={i} className="guess-item">
                 <span className="guess-swatch" style={{ background: h.found === h.total ? '#5BD18B' : '#f97316' }} />
-                <span className="guess-name">{h.target}</span>
+                <span className="guess-name">{cn(h.target)}</span>
                 <span className="guess-dist">{h.found}/{h.total}</span>
               </li>
             ))}

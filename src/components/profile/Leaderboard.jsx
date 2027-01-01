@@ -73,7 +73,7 @@ function WeeklyBoard() {
           <div className="lb-row lb-header"><span>#</span><span>{t('Player')}</span><span>{t('Points')}</span><span>{t('Games')}</span></div>
           {rows.map(r => (
             <div key={r.user_id} className={`lb-row${r.user_id === user?.id ? ' lb-me' : ''}${r.rank <= 3 ? ` lb-top${r.rank}` : ''}`}>
-              <span className="lb-rank">{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span>
+              <span className="lb-rank">{r.rank}</span>
               <Player r={r} />
               <span className="lb-score">{Number(r.points).toLocaleString(locale)}</span>
               <span className="lb-extra">{Number(r.games).toLocaleString(locale)}</span>
@@ -131,7 +131,7 @@ export function DuelBoard({ compact = false }) {
           <div className="lb-row lb-header"><span>#</span><span>{t('Player')}</span><span>{t('Wins')}</span><span>{t('Matches')}</span></div>
           {rows.map(r => (
             <div key={r.user_id} className={`lb-row${r.user_id === user?.id ? ' lb-me' : ''}${r.rank <= 3 ? ` lb-top${r.rank}` : ''}`}>
-              <span className="lb-rank">{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span>
+              <span className="lb-rank">{r.rank}</span>
               <Player r={r} />
               <span className="lb-score">{Number(r.wins).toLocaleString(locale)}</span>
               <span className="lb-extra">{Number(r.matches).toLocaleString(locale)}</span>
@@ -229,7 +229,7 @@ function GameBoard({ initialMode }) {
           </div>
           {rows.map(r => (
             <div key={r.user_id} className={`lb-row${r.user_id === user?.id ? ' lb-me' : ''}${r.rank <= 3 ? ` lb-top${r.rank}` : ''}`}>
-              <span className="lb-rank">{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span>
+              <span className="lb-rank">{r.rank}</span>
               <span className="lb-player">
                 <Avatar value={r.avatar_url} name={r.username} />
                 {r.username}

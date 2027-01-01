@@ -9,6 +9,8 @@ import { useReactions } from '../utils/useReactions'
 import { ReactionBar, ReactionBubble } from './Reactions'
 import { t } from '../i18n'
 import { DuelBoard } from './profile/Leaderboard'
+import MatchEnd from './MatchEnd'
+import { duelMoments } from '../utils/moments'
 
 /**
  * "Don't Say What I Say": 2–8 players in a room, one category (countries of Africa, US states…).
@@ -81,7 +83,7 @@ function useOpenRooms(active) {
   }, [active])
   return rooms
 }
-const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, answers: {}, results: null, used: [], winner: null })
+const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, answers: {}, results: null, used: [], winner: null, log: [] })
 
 // ── Scoring a round (host only) ─────────────────────────────────────────────
 function scoreRound(g) {
@@ -104,7 +106,7 @@ function scoreRound(g) {
     if (a?.key && !used.has(a.key) && !newlyUsed.some(u => u.key === a.key)) newlyUsed.push({ key: a.key, by: id })
     results[id] = { outcome, key: a?.key ?? null, text: a?.text ?? '' }
   }
-  return { ...g, phase: 'reveal', players, results, used: [...g.used, ...newlyUsed] }
+  return { ...g, phase: 'reveal', players, results, log: [...(g.log ?? []), results], used: [...g.used, ...newlyUsed] }
 }
 
 // After the reveal: next round, or the end of the match
@@ -537,12 +539,12 @@ function Room({ code, name, onLeave, onRetry, canOpen }) {
         {reactBar}
 
         {g.phase === 'over' && (
-          <div className="duel-over">
-            <h2>{g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You won! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}</h2>
+          <MatchEnd headline={g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You won! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}
+            winner={g.winner === 'draw' ? null : nameOf(g.winner)} moments={duelMoments(g, cat.show)}>
             {isHost
               ? <button className="duel-btn primary" onClick={() => publish(lobbyState(g.settings))}>{t('Play again')}</button>
               : <p className="duel-hint">{t('Waiting for {name} to start a new match…', { name: present[0]?.name ?? '' })}</p>}
-          </div>
+          </MatchEnd>
         )}
       </div>
 

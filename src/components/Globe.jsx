@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
 import * as THREE from 'three'
 import { prepareTexture, SMALL_SCREEN, TEX_SCALE, globeMaterial, addAtmosphere, addLights, oceanGradient, landColor, SHALLOW_OUTER, SHALLOW_INNER } from '../utils/globeFx'
+import { createGlobeDetail, startMap, lineScale, dragScale, drawSharpBase } from '../utils/globeDetail'
 import { geoEquirectangular, geoPath, geoCentroid } from 'd3-geo'
 import GlobeControls from './GlobeControls'
 import { t } from '../i18n'
@@ -267,8 +268,7 @@ function projectedPath(feature, proj) {
 // ─── Draw all countries + tiny-country markers onto an offscreen canvas ──────
 function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highlightedName, missedSet, locateMarker, hiddenSet, soloMode, locateCorrectMarker, overlay, vivid = false) {
   const photo = !vivid && !soloMode && PHOTO
-  const ctx = canvas.getContext('2d')
-  ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0)
+  const ctx = startMap(canvas), k = lineScale(canvas)
   const proj = geoEquirectangular()
     .scale(CANVAS_W / (2 * Math.PI))
     .translate([CANVAS_W / 2, CANVAS_H / 2])
@@ -281,7 +281,11 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
   // Ocean — vertical gradient (deep at the poles). Hidden countries are filled
   // with this same gradient object, so they stay pixel-identical to the sea.
   const OCEAN = photo ? photoSea(ctx, CANVAS_H) : vivid ? vividOcean(ctx, CANVAS_H) : oceanGradient(ctx, CANVAS_H)
-  if (photo) ctx.drawImage(PHOTO, 0, 0, CANVAS_W, CANVAS_H)
+  if (photo && canvas.view) {
+    begin()
+    for (const f of countries) path(f)
+    drawSharpBase(ctx, canvas, 'photo', cur, OCEAN, PHOTO)
+  } else if (photo) ctx.drawImage(PHOTO, 0, 0, CANVAS_W, CANVAS_H)
   else { ctx.fillStyle = OCEAN; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H) }
 
   // ── Arctic ice cap (gradient band at top of equirectangular canvas) ────────
@@ -354,7 +358,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
       ctx.fillStyle = '#ffffff'
       ctx.fill(cur)
       ctx.strokeStyle = '#ccddee'
-      ctx.lineWidth = 0.7
+      ctx.lineWidth = 0.7 * k
       ctx.stroke(cur)
       continue
     }
@@ -398,7 +402,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
     begin()
     path(feature)
     ctx.strokeStyle = fillStyle === OCEAN ? OCEAN : photo ? 'rgba(255,255,255,0.55)' : vivid ? '#5A4630' : '#071a42'
-    ctx.lineWidth = photo ? 0.9 : 0.7
+    ctx.lineWidth = (photo ? 0.9 : 0.7) * k
     ctx.stroke(cur)
   }
 
@@ -426,7 +430,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
       begin()
       path(mf)
       ctx.strokeStyle = fillColor
-      ctx.lineWidth = 2.0   // 1px on each side — fully covers 0.35px host stroke
+      ctx.lineWidth = 2.0 * k   // 1px on each side — fully covers 0.35px host stroke
       ctx.stroke(cur)
     }
 
@@ -452,7 +456,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
       begin()
       path(mf)
       ctx.strokeStyle = hostFillColors[hostName] === OCEAN ? OCEAN : '#071a42'
-      ctx.lineWidth = 1.4       // doubled so only external half → 0.7px apparent width
+      ctx.lineWidth = 1.4 * k       // doubled so only external half → 0.7px apparent width
       ctx.stroke(cur)
     }
     ctx.restore()
@@ -495,7 +499,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
     ctx.fill()
     ctx.globalAlpha = 1
     ctx.strokeStyle = blobStroke
-    ctx.lineWidth = tintedBlob ? 2.5 : 1.2
+    ctx.lineWidth = (tintedBlob ? 2.5 : 1.2) * k
     ctx.stroke()
   }
 
@@ -543,7 +547,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
       ctx.fill()
       ctx.globalAlpha = 1
       ctx.strokeStyle = fill
-      ctx.lineWidth = 2.5
+      ctx.lineWidth = 2.5 * k
       ctx.stroke()
     } else {
       ctx.fill()
@@ -551,7 +555,8 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
   }
 
   // Lines + pins (drawn under the locate pin, so the pin stays on top)
-  if (overlay) drawOverlay(ctx, overlay)
+  const pin = Math.sqrt(k)   // pins and labels: a little smaller from close up
+  if (overlay) drawOverlay(ctx, overlay, pin)
 
   // ── Locate marker: dot where the user clicked ────────────────────────────
   if (locateMarker) {
@@ -566,6 +571,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
 
       ctx.save()
       ctx.translate(mx, my)
+      ctx.scale(pin, pin)
 
       // Drop shadow
       ctx.shadowColor = 'rgba(0,0,0,0.5)'
@@ -601,7 +607,7 @@ function redrawTexture(canvas, countries, guessMap, mysteryName, gameWon, highli
 // ── Generic overlay: lines (great-circle arcs, parallels, meridians) + pins ──
 // overlay = { lines: [{ type: 'arc'|'parallel'|'meridian', from, to, lat, lon, color, width, dash }],
 //             pins:  [{ lon, lat, color, label, ring }] }
-function drawOverlay(ctx, { lines = [], pins = [] }) {
+function drawOverlay(ctx, { lines = [], pins = [] }, q = 1) {
   const proj = geoEquirectangular().scale(CANVAS_W / (2 * Math.PI)).translate([CANVAS_W / 2, CANVAS_H / 2])
   const path = geoPath(proj, ctx)
   ctx.save()
@@ -617,13 +623,13 @@ function drawOverlay(ctx, { lines = [], pins = [] }) {
     } else if (l.type === 'arc') {
       path({ type: 'LineString', coordinates: [l.from, l.to] })
     }
-    ctx.setLineDash(l.dash ?? [])
+    ctx.setLineDash((l.dash ?? []).map(d => d * q))
     // dark halo first so the line reads on both land and sea
     ctx.strokeStyle = 'rgba(0,0,0,0.45)'
-    ctx.lineWidth = (l.width ?? 4) + 4
+    ctx.lineWidth = ((l.width ?? 4) + 4) * q
     ctx.stroke()
     ctx.strokeStyle = l.color ?? '#facc15'
-    ctx.lineWidth = l.width ?? 4
+    ctx.lineWidth = (l.width ?? 4) * q
     ctx.stroke()
   }
   ctx.setLineDash([])
@@ -632,17 +638,17 @@ function drawOverlay(ctx, { lines = [], pins = [] }) {
     if (!pt) continue
     const [x, y] = pt
     if (p.ring) {
-      ctx.beginPath(); ctx.arc(x, y, p.ring, 0, Math.PI * 2)
-      ctx.strokeStyle = p.color ?? '#fff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1
+      ctx.beginPath(); ctx.arc(x, y, p.ring * q, 0, Math.PI * 2)
+      ctx.strokeStyle = p.color ?? '#fff'; ctx.lineWidth = 3 * q; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1
     }
-    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2)
+    ctx.beginPath(); ctx.arc(x, y, 9 * q, 0, Math.PI * 2)
     ctx.fillStyle = p.color ?? '#fff'; ctx.fill()
-    ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke()
+    ctx.lineWidth = 3 * q; ctx.strokeStyle = '#ffffff'; ctx.stroke()
     if (p.label) {
-      ctx.font = 'bold 26px system-ui, sans-serif'
-      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.75)'
-      ctx.strokeText(p.label, x + 14, y - 12)
-      ctx.fillStyle = '#ffffff'; ctx.fillText(p.label, x + 14, y - 12)
+      ctx.font = `bold ${26 * q}px system-ui, sans-serif`
+      ctx.lineWidth = 6 * q; ctx.strokeStyle = 'rgba(0,0,0,0.75)'
+      ctx.strokeText(p.label, x + 14 * q, y - 12 * q)
+      ctx.fillStyle = '#ffffff'; ctx.fillText(p.label, x + 14 * q, y - 12 * q)
     }
   }
   ctx.restore()
@@ -657,6 +663,8 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
   const canvasRef = useRef(null)
   const sigRef    = useRef({})   // what the texture currently shows (to skip identical redraws)
   const camRef    = useRef(null)
+  const detailRef = useRef(null)   // the sharp picture of the part in view, from close up
+  const paintRef  = useRef(null)
   const animRef   = useRef(null)
   const sceneRef  = useRef(null)
   const drag      = useRef({ active: false, prev: { x: 0, y: 0 } })
@@ -736,6 +744,8 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.06 })))
 
+    const detail = detailRef.current = createGlobeDetail({ camera, sphere, renderer, paint: (c) => paintRef.current?.(c) })
+
     const animate = () => {
       animRef.current = requestAnimationFrame(animate)
       // Hidden (quiz pages keep the globe mounted under display:none): don't spend GPU on it
@@ -755,7 +765,7 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
           flyTarget.current = null
         }
       } else if (autoRotate.current && !drag.current.active && spinRef.current) {
-        sphere.rotation.y += 0.0008
+        sphere.rotation.y += 0.0008 * dragScale(camera)
       }
       // Smooth camera zoom
       if (camTargetZ.current !== null) {
@@ -765,6 +775,7 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
           camTargetZ.current = null
         }
       }
+      detail.update()
       renderer.render(scene, camera)
     }
     animate()
@@ -787,6 +798,7 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
       window.removeEventListener('resize', onResize)
       ro.disconnect()
       cancelAnimationFrame(animRef.current)
+      detail.dispose()
       renderer.dispose()
       if (el.contains(renderer.domElement)) el.removeChild(renderer.domElement)
     }
@@ -810,8 +822,10 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     // Coalesce bursts of state changes (e.g. several answers in one tick) into one redraw per frame
     const raf = requestAnimationFrame(() => {
       if (!canvasRef.current || !texRef.current) return
-      redrawTexture(canvasRef.current, countries, guessMap, mystery?.properties?.NAME, gameWon, highlighted?.properties?.NAME ?? null, missedSet, pending && !overlay ? pending : locateMarker, hiddenCountries, soloMode, locateCorrectMarker, drawOverlayMerged, vivid)
+      paintRef.current = (c) => redrawTexture(c, countries, guessMap, mystery?.properties?.NAME, gameWon, highlighted?.properties?.NAME ?? null, missedSet, pending && !overlay ? pending : locateMarker, hiddenCountries, soloMode, locateCorrectMarker, drawOverlayMerged, vivid)
+      paintRef.current(canvasRef.current)
       texRef.current.needsUpdate = true
+      detailRef.current?.refresh()
       sigRef.current = { sig, countries, locateMarker, locateCorrectMarker, overlay: drawOverlayMerged, pending }
     })
     return () => cancelAnimationFrame(raf)
@@ -882,10 +896,11 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     const nx = ((clientX - rect.left) / rect.width)  * 2 - 1
     const ny = -((clientY - rect.top) / rect.height) * 2 + 1
     raycaster.current.setFromCamera({ x: nx, y: ny }, cam)
-    const hits = raycaster.current.intersectObject(sphere)
-    if (!hits.length || !hits[0].uv) return null
-    const uv = hits[0].uv
-    return { lon: (uv.x - 0.5) * 360, lat: (uv.y - 0.5) * 180 }
+    // straight from the round globe (not from the meshes: the sharp close-up picture has coordinates of its own)
+    const hit = raycaster.current.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1), new THREE.Vector3())
+    if (!hit) return null
+    const q = sphere.worldToLocal(hit).normalize(), D = 180 / Math.PI
+    return { lon: ((Math.atan2(q.z, -q.x) * D + 360) % 360) - 180, lat: Math.asin(Math.max(-1, Math.min(1, q.y))) * D }
   }, [])
 
   const onMouseDown = useCallback((e) => {
@@ -899,8 +914,8 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
       const dy = e2.clientY - drag.current.prev.y
       const sphere = sphereRef.current
       if (sphere) {
-        sphere.rotation.y += dx * 0.004
-        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004))
+        sphere.rotation.y += dx * 0.004 * dragScale(camRef.current)
+        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004 * dragScale(camRef.current)))
       }
       drag.current.prev = { x: e2.clientX, y: e2.clientY }
     }
@@ -953,8 +968,8 @@ export default function Globe({ countries, guesses, mystery, gameWon, highlighte
     const dy = t.clientY - drag.current.prev.y
     const sphere = sphereRef.current
     if (sphere) {
-      sphere.rotation.y += dx * 0.005
-      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005))
+      sphere.rotation.y += dx * 0.005 * dragScale(camRef.current)
+      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005 * dragScale(camRef.current)))
     }
     drag.current.prev = { x: t.clientX, y: t.clientY }
   }, [])

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { resolveAlias } from '../utils/aliases'
 import SetupCard from './SetupCard'
 import GiveUpButton from './GiveUpButton'
+import GameHeader from './GameHeader'
 import GameSummary from './GameSummary'
 import { t, cn } from '../i18n'
 import { setPoolSize } from '../utils/results'
@@ -178,7 +179,8 @@ export default function SpotlightPanel({
 
   return (
     <div className="spotlight-panel">
-      {/* Header: progress + timer */}
+      <GameHeader title={t('Spotlight')}>{plain(gameMode === 'hard' ? t('🔴 Hard') : t('🟢 Standard'))}</GameHeader>
+      {/* Progress + timer */}
       <div className="missing-header">
         <div className="missing-progress-wrap">
           <div className="missing-progress-bar">
@@ -187,10 +189,6 @@ export default function SpotlightPanel({
           <span className="missing-count">{found.length} / {total}</span>
         </div>
         <div className={`missing-timer ${urgent ? 'urgent' : ''}`}>{fmt(timeLeft)}</div>
-      </div>
-
-      <div className={`spotlight-badge ${gameMode}`}>
-        {gameMode === 'hard' ? t('🔴 Hard') : t('🟢 Standard')}
       </div>
 
       {/* Input + give up */}
@@ -222,10 +220,10 @@ export default function SpotlightPanel({
               className="missing-start-btn"
               onClick={() => { onMissedChange([]); onFoundChange([]); startGame(gameMode) }}
             >
-              {t('▶ Play again')}
+              {t('Play again')}
             </button>
             <button
-              className="new-game-btn"
+              className="arc-secondary"
               onClick={() => { onMissedChange([]); onFoundChange([]); setPhase('select') }}
             >
               {plain(t('⚙ Settings'))}

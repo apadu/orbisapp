@@ -167,9 +167,7 @@ export default function TripointQuiz({ quizId, onOpen }) {
   const onKeyDown = (e) => {
     if (e.key !== 'Enter') return
     clearTimeout(pendingRef.current)
-    if (!accept(norm(input)) && input.trim()) {
-      e.currentTarget.classList.remove('tq-shake'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('tq-shake')
-    }
+    accept(norm(input))   // refused? utils/answerFx.js shows it
   }
 
   useTypeToStart(ready, begin)

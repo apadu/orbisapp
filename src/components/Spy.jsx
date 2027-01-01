@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { startSession, finishGame } from '../utils/results'
+import { showWrong } from '../utils/answerFx'
 import { localName, resolveAlias, findClosestMatch, countryAnswers } from '../utils/aliases'
 import { localFlagSrc } from '../utils/flags'
 import { openShare } from '../utils/shareStore'
@@ -9,6 +10,8 @@ import { partyKey, partyRpc, newMatchId } from '../utils/party'
 import { useReactions } from '../utils/useReactions'
 import { ReactionBar, ReactionBubble } from './Reactions'
 import { t } from '../i18n'
+import MatchEnd from './MatchEnd'
+import { spyMoments } from '../utils/moments'
 
 /**
  * The Spy: 3–8 players. Every round everyone gets the same secret country — except one player,
@@ -85,7 +88,7 @@ function namesCountry(clue, country) {
 }
 
 const DEFAULT_SETTINGS = { rounds: 5, laps: 2 }
-const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, match: null, turns: [], turn: 0, clues: [], voted: {}, accused: null, reveal: null, winner: null })
+const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, match: null, turns: [], turn: 0, clues: [], voted: {}, accused: null, reveal: null, winner: null, log: [] })
 const SECONDS = { clues: CLUE_S, voting: VOTE_S, guess: GUESS_S, reveal: REVEAL_S }
 const roomKey = (code, match) => `spy:${code}:${match}`
 
@@ -144,7 +147,7 @@ function useSpyRoom(code, name, canOpen) {
     const players = structuredClone(cur.players)
     for (const id of cur.order) players[id].score += rev.gains?.[id] ?? 0
     if (players[rev.spy]) players[rev.spy].spyCount = (players[rev.spy].spyCount ?? 0) + 1
-    publish({ ...cur, phase: 'reveal', players, accused: rev.accused, reveal: rev })
+    publish({ ...cur, phase: 'reveal', players, accused: rev.accused, reveal: rev, log: [...(cur.log ?? []), { spy: rev.spy, outcome: rev.outcome, country: rev.country, votes: rev.votes ?? {} }] })
     return true
   }, [code, publish])
   const openVotes = useCallback(async (cur) => {
@@ -337,6 +340,7 @@ function Room({ code, name, onLeave, canOpen }) {
 
   useEffect(() => { setShown(false) }, [g?.round])
   useEffect(() => { setInput(''); setErr('') }, [g?.phase, g?.round, g?.turn])
+  useEffect(() => { if (err) showWrong(inputRef.current) }, [err])
   const myTurn = g?.phase === 'clues' && g.turns[g.turn] === me
   useEffect(() => { if (myTurn || (g?.phase === 'guess' && amSpy)) setTimeout(() => inputRef.current?.focus(), 50) }, [myTurn, g?.phase, amSpy])
   // the result is saved once, at the end of the match
@@ -603,11 +607,13 @@ function Room({ code, name, onLeave, canOpen }) {
         {body}
       </div>
       {g.phase === 'over' && (
-        <div className="duel-card duel-over">
-          <h2>{g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You won! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}</h2>
-          {isHost
-            ? <button className="duel-btn primary" onClick={() => publish(lobbyState(g.settings))}>{t('Play again')}</button>
-            : <p className="duel-hint">{t('Waiting for {name} to start a new match…', { name: present[0]?.name ?? '' })}</p>}
+        <div className="duel-card">
+          <MatchEnd headline={g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You won! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}
+            winner={g.winner === 'draw' ? null : nameOf(g.winner)} moments={spyMoments(g, localName)}>
+            {isHost
+              ? <button className="duel-btn primary" onClick={() => publish(lobbyState(g.settings))}>{t('Play again')}</button>
+              : <p className="duel-hint">{t('Waiting for {name} to start a new match…', { name: present[0]?.name ?? '' })}</p>}
+          </MatchEnd>
         </div>
       )}
       <div className="duel-card">

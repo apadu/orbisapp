@@ -4,6 +4,7 @@ import HomeGlobe from './HomeGlobe'
 import { resolveAlias, findClosestMatch, localName } from '../utils/aliases'
 import { gameMeta } from '../utils/gameCatalog'
 import { t, locale } from '../i18n'
+import RubberStamp from './RubberStamp'
 
 /**
  * The homepage's first screen is a game: a country lights up on the globe, type its name.
@@ -35,22 +36,6 @@ function middle(f) {
 function bearing([x1, y1], [x2, y2]) {
   const [a, b, d] = [y1 * RAD, y2 * RAD, (x2 - x1) * RAD]
   return (Math.atan2(Math.sin(d) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(d)) / RAD + 360) % 360
-}
-
-function RoundStamp({ score }) {
-  const date = new Date().toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-  return (
-    <svg className="hn-stamp" role="img" aria-label={`${score}/${ROUND}`} viewBox="0 0 230 230">
-      <defs><path id="hn-arc-a" d="M31 115a84 84 0 1 1 168 0" /><path id="hn-arc-b" d="M18 115a97 97 0 0 0 194 0" /></defs>
-      <g fill="none" stroke="currentColor"><circle cx="115" cy="115" r="110" strokeWidth="6" /><circle cx="115" cy="115" r="102" strokeWidth="2" /><circle cx="115" cy="115" r="72" strokeWidth="3" /></g>
-      <g fill="currentColor" textAnchor="middle">
-        <text className="hn-stamp-ring"><textPath href="#hn-arc-a" startOffset="50%">GEOFEVERR</textPath></text>
-        <text className="hn-stamp-ring"><textPath href="#hn-arc-b" startOffset="50%">★ ★ ★</textPath></text>
-        <text className="hn-stamp-score" x="115" y="127">{score}/{ROUND}</text>
-        <text className="hn-stamp-date" x="115" y="152">{date}</text>
-      </g>
-    </svg>
-  )
 }
 
 export default function HomeQuestion({ countries, gameCountries, onSelectMode }) {
@@ -117,7 +102,7 @@ export default function HomeQuestion({ countries, gameCountries, onSelectMode })
           </>
         ) : (
           <>
-            <div className="hn-verdict"><RoundStamp score={score} /><h1>{VERDICTS()[score]}</h1></div>
+            <div className="hn-verdict"><RubberStamp big={`${score}/${ROUND}`} /><h1>{VERDICTS()[score]}</h1></div>
             <p className="hn-lead">{missed.length ? t('You missed: {list}.', { list: missed.join(', ') }) : t('Five out of five. Now try all of them.')}</p>
             <div className="hn-actions">
               <button className="hn-btn hn-btn-go" onClick={() => onSelectMode('spotlight')}>{t('Play the full game: {g}', { g: gameMeta('spotlight').label })}</button>

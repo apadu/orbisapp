@@ -3,8 +3,8 @@ import { t } from '../i18n'
 import StateNote from './StateNote'
 
 /**
- * End-of-game summary: big score, accuracy ring, and a Missed / Found toggle
- * showing answers as compact chips instead of long lists.
+ * End-of-game summary: the score in big type, and a Missed / Found toggle
+ * over a compact list of answers.
  *
  * items: [{ label, sub?, icon? }]
  */
@@ -28,14 +28,9 @@ export default function GameSummary({ found = [], missed = [], total, noun = 'it
   return (
     <div className={`gs${perfect ? ' gs-perfect' : ''}`}>
       <div className="gs-head">
-        <div className="gs-ring" style={{ '--p': pct }}>
-          <span>{pct}%</span>
-        </div>
-        <div className="gs-head-text">
-          <span className="gs-verdict">{title ?? verdict}</span>
-          <span className="gs-score"><strong>{found.length}</strong> / {tot} {noun}</span>
-          {timeLabel && <span className="gs-time">⏱ {timeLabel}</span>}
-        </div>
+        <span className="gs-score"><strong>{found.length}</strong> / {tot} {noun}</span>
+        <span className="gs-verdict">{title ?? verdict}</span>
+        <span className="gs-time">{pct}%{timeLabel && ` · ${timeLabel}`}</span>
       </div>
 
       {(found.length > 0 || missed.length > 0) && (

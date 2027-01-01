@@ -107,7 +107,7 @@ export default function SeaPanel({ current, answered, onCorrect, onSkip, onNewGa
           </p>
         ) : answered ? (
           <div className="cap-reveal cap-skipped">
-            ⏭️ {shownName}
+            {shownName}
           </div>
         ) : (
           <div className={`input-wrap cap-input-wrap ${status === 'wrong' ? 'flash-miss' : status === 'correct' ? 'flash-hit' : ''}`}>
@@ -130,9 +130,9 @@ export default function SeaPanel({ current, answered, onCorrect, onSkip, onNewGa
 
         <div className="cap-actions">
           {current && !answered && (
-            <button className="cap-skip-btn" onClick={skip}>{t('Skip ⏭')}</button>
+            <button className="cap-skip-btn" onClick={skip}>{t('Skip')}</button>
           )}
-          {current && (
+          {current && answered && (
             <button className="cap-next-btn" onClick={onCorrect}>{t('Next →')}</button>
           )}
         </div>
@@ -159,7 +159,7 @@ export default function SeaPanel({ current, answered, onCorrect, onSkip, onNewGa
       )}
 
       <div className="panel-footer">
-        <button className="new-game-btn" onClick={onNewGame}>{plain(t('🔄 New Game'))}</button>
+        <button className="arc-secondary" onClick={onNewGame}>{plain(t('🔄 New Game'))}</button>
       </div>
     </>
   )

@@ -5,7 +5,7 @@ import { t, locale, isRo } from '../../i18n'
 const TYPES = () => [null, t('TOURIST'), t('RESIDENCE'), t('CITIZENSHIP')]
 
 /** One visa sticker. Locked (tier 0): a faint outline with a greyed flag. */
-export default function Visa({ visa, holder, onOpen }) {
+export default function Visa({ visa, holder, onOpen, fresh = false }) {
   const { id, code, page, tier, date, done, total } = visa
   const name = isRo ? page.name.ro : page.name.en
   const issued = date ? new Date(date).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase().replace(/\./g, '') : ''
@@ -17,7 +17,7 @@ export default function Visa({ visa, holder, onOpen }) {
   const mrz = `V<${(code ?? 'xx').toUpperCase()}<<${holderCode}<<${yymmdd}${'<'.repeat(34)}`.slice(0, 34)
 
   return (
-    <button className={`visa visa-t${tier}`} onClick={() => onOpen?.(id)} title={tier ? name : t('Finish one of {country}\'s games to get this visa', { country: name })}>
+    <button className={`visa visa-t${tier}${fresh ? ' fresh' : ''}`} onClick={() => onOpen?.(id)} title={tier ? name : t('Finish one of {country}\'s games to get this visa', { country: name })}>
       <span className="visa-top">
         <span>{t('VISA')}</span>
         <span className="visa-type">{tier ? TYPES()[tier] : t('NOT ISSUED')}</span>

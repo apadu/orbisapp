@@ -133,7 +133,7 @@ export default function LineUpPanel({ gameCountries, onGlobe }) {
             {missed.map(n => <span key={n} className="gg-chip bad">{COUNTRY_INFO[n]?.flag} {cn(n)}</span>)}
           </div>
           <div className="gg-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ New line')}</button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{plain(t('▶ New line'))}</button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>

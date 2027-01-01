@@ -7,7 +7,6 @@ import { GAME_CATALOG, gameMeta } from '../utils/gameCatalog'
 import Leaderboard from './profile/Leaderboard'
 import Passport from './profile/Passport'
 import { t, locale, lang, LANGS, setLang } from '../i18n'
-import GameIcon from './GameIcon'
 import { plain } from '../utils/plain'
 import Icon from './Icon'
 import StateNote from './StateNote'
@@ -53,11 +52,11 @@ const isQuiz = (mode) => (GAME_CATALOG[mode]?.cat ?? 'quiz') === 'quiz'
 const scoreText = (mode, r) => (r ? (isQuiz(mode) ? `${r.correct}/${r.total}` : r.score.toLocaleString(locale)) : '—')
 
 // ── Page ───────────────────────────────────────────────────────────────────
-export default function ProfilePage({ onBack, onPlay }) {
+export default function ProfilePage({ onBack, onPlay, firstTab = 'visas' }) {
   const auth = useAuth()
   const results = useResults()
   const p = useMemo(() => computeProfile(results), [results])
-  const [tab, setTab] = useState('visas')
+  const [tab, setTab] = useState(firstTab)
   const [settings, setSettings] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -72,8 +71,6 @@ export default function ProfilePage({ onBack, onPlay }) {
 
   return (
     <div className="profile-page pp">
-      <button className="profile-back" onClick={onBack}>{t('← Back')}</button>
-
       <PassportCover>
         <IdentityPage auth={auth} p={p} username={username} joined={joined} visas={visaCount}
           onPickAvatar={() => setPicking(true)} onAccount={() => setSettings(true)} />
@@ -162,7 +159,6 @@ function DeleteAccountDialog({ username, onCancel, onDelete, onDone }) {
   return (
     <div className="cl-backdrop" onMouseDown={() => !busy && onCancel()}>
       <div className="cl" role="alertdialog" aria-modal="true" onMouseDown={e => e.stopPropagation()}>
-        <div className="cl-icon">⚠️</div>
         <h3>{t('Delete your account?')}</h3>
         <p>{t('Your profile, username, XP, achievements and every saved game will be deleted for good. Leaderboard entries disappear too.')}</p>
         <p className="pp-danger-type">{t('Type your username to confirm:')} <b>{username}</b></p>
@@ -196,7 +192,6 @@ function GamesTab({ p, results, onPlay }) {
     <div className="pp-card">
       <div className="pp-table">
         <div className="pp-table-head">
-          <span />
           <span>{t('Game')}</span>
           <span>{t('Last')}</span>
           <span>{t('Best')}</span>
@@ -207,7 +202,6 @@ function GamesTab({ p, results, onPlay }) {
           const last = results.find(r => r.mode === id)
           return (
             <div key={id} className="pp-table-row">
-              <span className="pp-row-icon"><GameIcon id={id} size={20} /></span>
               <span className="pp-row-name">{gameMeta(id).label}<small>{timeAgo(m.lastPlayed)}</small></span>
               <span>{scoreText(id, last)}</span>
               <span className="pp-row-strong">{scoreText(id, m.best)}{GAME_CATALOG[id]?.timed && m.bestTime != null && <small> · {fmtDuration(m.bestTime)}</small>}</span>
@@ -230,7 +224,6 @@ function AchievementsTab({ p }) {
   return (
     <section className="journal">
       <div className="journal-head">
-        <span>{t('TRAVEL JOURNAL')}</span>
         <span>{t('{n} of {m} entries', { n: done, m: sorted.length })}</span>
       </div>
       <ol className="journal-list">

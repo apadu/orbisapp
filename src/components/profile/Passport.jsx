@@ -5,6 +5,7 @@ import { subscribeStamps } from '../../utils/stampWatch'
 import Stamp from '../Stamp'
 import Icon from '../Icon'
 import { t, locale } from '../../i18n'
+import { useFresh } from '../../utils/useFresh'
 
 const ROTATIONS = [-6, 4, -3, 7, -8, 2, 5, -4, 3]
 const INK_NAMES = () => [t('Black ink'), t('Blue ink'), t('Red ink, gold foil')]
@@ -29,6 +30,7 @@ export default function Passport() {
   }, [uid])
 
   const byId = Object.fromEntries((rows ?? []).map(r => [r.stamp, r]))
+  const isFresh = useFresh((rows ?? []).map(r => `stamp:${r.stamp}`))
   const earned = STAMPS.filter(s => byId[s.id]).length
   const sel = STAMPS.find(s => s.id === open)
 
@@ -36,7 +38,6 @@ export default function Passport() {
     <section className="passport-wrap">
       <div className="passport">
         <div className="passport-head">
-          <span>GEOFEVERR · {t('PASSPORT')}</span>
           <span>{t('{n} of {m} stamps', { n: earned, m: STAMPS.length })}</span>
         </div>
 
@@ -53,7 +54,7 @@ export default function Passport() {
             const row = byId[s.id]
             const date = row ? new Date(row.earned_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase().replace(/\./g, '') : ''
             return (
-              <button key={s.id} className={`passport-slot${open === s.id ? ' open' : ''}${row ? '' : ' locked'}`} onClick={() => setOpen(o => o === s.id ? null : s.id)} aria-expanded={open === s.id}>
+              <button key={s.id} className={`passport-slot${open === s.id ? ' open' : ''}${row ? '' : ' locked'}${row && isFresh(`stamp:${s.id}`) ? ' fresh' : ''}`} onClick={() => setOpen(o => o === s.id ? null : s.id)} aria-expanded={open === s.id}>
                 <Stamp shape={s.shape} icon={s.icon} kicker={s.kicker()} big={row ? stampValue(s, row) : ''} date={date}
                   tier={row?.tier ?? 1} locked={!row} rotate={row ? ROTATIONS[i % ROTATIONS.length] : 0} size={150} title={s.label()} />
                 <span className="passport-name">{s.label()}</span>

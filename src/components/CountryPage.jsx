@@ -9,6 +9,7 @@ import { computeVisas } from '../utils/visas'
 import Visa from './profile/Visa'
 import StateNote from './StateNote'
 import { duelCategoryFor, presetDuelCategory } from '../utils/duelCategories'
+import { useFresh } from '../utils/useFresh'
 
 const pick = (o) => (o == null ? '' : typeof o === 'string' ? o : (isRo ? o.ro : o.en) ?? o.en)
 
@@ -45,6 +46,7 @@ export default function CountryPage({ pageId, onOpen }) {
   const duelCat = games.map(duelCategoryFor).find(Boolean)   // its map game as a multiplayer category
 
   const visa = useMemo(() => computeVisas(loadResults()).find(v => v.id === pageId), [pageId])
+  const isFresh = useFresh([`visa:${pageId}`])
   // what to play next: the first game not finished yet
   const next = gameItems.find(g => (bestAcc[g.id] ?? -1) < DONE_AT) ?? gameItems[0]
   const legend = [...(page.facts ?? []), ...(page.neighbours ? [{ label: t('Neighbours'), value: page.neighbours }] : [])]
@@ -101,7 +103,7 @@ export default function CountryPage({ pageId, onOpen }) {
         <div className="hn-in ctry-play-in">
           <div className="ctry-visa">
             <h2 className="hn-h2 hn-h2-s">{t('Your visa')}</h2>
-            {visa && <Visa visa={visa} holder={profile?.username} onOpen={() => { if (next) onOpen(next.id) }} />}
+            {visa && <Visa visa={visa} fresh={isFresh(`visa:${pageId}`)} holder={profile?.username} onOpen={() => { if (next) onOpen(next.id) }} />}
             <p>{[t('Finish one game for a tourist visa.'), t('Finish every game for residence.'), t('Get every game to 100% for citizenship.'), t('You\'re a citizen: every game at 100%.')][visa?.tier ?? 0]}</p>
           </div>
           <ul className="ctry-games">

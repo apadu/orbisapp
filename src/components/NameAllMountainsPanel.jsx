@@ -255,7 +255,6 @@ export default function NameAllMountainsPanel({ ranges, onFoundChange, onMissedC
       {/* Win banner */}
       {allFound && (
         <div className="win-banner">
-          <span className="win-emoji">🎉</span>
           <div>
             <strong>{t('You got them all!')}</strong>
             <p>
@@ -318,11 +317,11 @@ export default function NameAllMountainsPanel({ ranges, onFoundChange, onMissedC
       <div className="panel-footer">
         {(gameOver || expired || allFound) ? (
           <>
-            <button className="new-game-btn na-start-default" onClick={() => startTimer(timerMode)}>{t('▶ Play again')}</button>
-            <button className="new-game-btn" onClick={handleReset}>{plain(t('⚙ Settings'))}</button>
+            <button className="new-game-btn na-start-default" onClick={() => startTimer(timerMode)}>{t('Play again')}</button>
+            <button className="arc-secondary" onClick={handleReset}>{plain(t('⚙ Settings'))}</button>
           </>
         ) : (
-          <button className="new-game-btn" onClick={handleReset}>{plain(t('🔄 Reset'))}</button>
+          <button className="arc-secondary" onClick={handleReset}>{plain(t('🔄 Reset'))}</button>
         )}
       </div>
     </>

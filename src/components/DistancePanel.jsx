@@ -149,7 +149,7 @@ export default function DistancePanel({ onGlobe }) {
             ))}
           </div>
           <div className="gg-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>
@@ -170,9 +170,8 @@ export default function DistancePanel({ onGlobe }) {
       <div className="gg-prompt">
         <span className="gg-prompt-label">{t('How far is it from…')}</span>
         <span className="gg-prompt-big dist-cities">
-          <span style={{ color: '#facc15' }}>{capName(CAPITALS[pair.a][0])}</span>
-          <span className="gg-dim"> → </span>
-          <span style={{ color: '#38bdf8' }}>{capName(CAPITALS[pair.b][0])}</span>
+          <span><i className="dist-pin" style={{ background: '#facc15' }} />{capName(CAPITALS[pair.a][0])}</span>
+          <span><i className="dist-pin" style={{ background: '#38bdf8' }} />{capName(CAPITALS[pair.b][0])}</span>
         </span>
         <span className="gg-prompt-sub">{COUNTRY_INFO[pair.a]?.flag} {cn(pair.a)} · {COUNTRY_INFO[pair.b]?.flag} {cn(pair.b)}</span>
       </div>

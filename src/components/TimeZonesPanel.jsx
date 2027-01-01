@@ -142,7 +142,7 @@ export default function TimeZonesPanel({ gameCountries, onGlobe }) {
           <div className="gg-over-big">{score}<small> / {log.length}</small></div>
           <div className="gg-sub">{score >= best ? plain(t('🎉 Personal best')) : t('best {best}/{ROUNDS}', { best: best, ROUNDS: ROUNDS })} · {setup.level === 'easy' ? t('Easy') : t('Hard')}</div>
           <div className="gg-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')} <kbd>{t('Enter')}</kbd></button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')} <kbd>{t('Enter')}</kbd></button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>

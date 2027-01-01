@@ -10,7 +10,7 @@ import SetupCard from './SetupCard'
 import GiveUpButton from './GiveUpButton'
 import UntimedConfirm from './UntimedConfirm'
 import GameSummary from './GameSummary'
-import { t } from '../i18n'
+import { t, cn } from '../i18n'
 import { setPoolSize, markSession } from '../utils/results'
 import { useGameHud } from '../utils/hudStore'
 import { plain } from '../utils/plain'
@@ -278,7 +278,6 @@ export default function NameAllCapitalsPanel({ gameCountries, countryInfo, onFou
       {/* Win banner */}
       {allFound && (
         <div className="win-banner">
-          <span className="win-emoji">🎉</span>
           <div>
             <strong>{t('You got them all!')}</strong>
             <p>
@@ -318,8 +317,8 @@ export default function NameAllCapitalsPanel({ gameCountries, countryInfo, onFou
           noun={t('capitals')}
           total={total}
           timeLabel={timerMode === 'countdown' ? t('{v} used', { v: formatTime(COUNTDOWN_SECONDS - remaining) }) : formatTime(elapsed)}
-          found={found.map(f => ({ label: f.capital, sub: f.name, icon: countryInfo?.[f.name]?.flag }))}
-          missed={eligiblePairs.filter(p => !foundSet.has(p.name)).map(p => ({ label: p.capitals[0], sub: p.name, icon: countryInfo?.[p.name]?.flag }))}
+          found={found.map(f => ({ label: f.capital, sub: cn(f.name), icon: countryInfo?.[f.name]?.flag }))}
+          missed={eligiblePairs.filter(p => !foundSet.has(p.name)).map(p => ({ label: p.capitals[0], sub: cn(p.name), icon: countryInfo?.[p.name]?.flag }))}
         />
       )}
 
@@ -332,7 +331,7 @@ export default function NameAllCapitalsPanel({ gameCountries, countryInfo, onFou
               <li key={f.name} className="guess-item">
                 <span className="guess-swatch" style={{ background: '#5BD18B' }} />
                 <span className="guess-name">{f.capital}</span>
-                <span className="guess-dist" style={{ color: '#888', fontSize: '0.78em' }}>&nbsp;({f.name})</span>
+                <span className="guess-dist">{cn(f.name)}</span>
               </li>
             ))}
           </ul>
@@ -342,11 +341,11 @@ export default function NameAllCapitalsPanel({ gameCountries, countryInfo, onFou
       <div className="panel-footer">
         {(gameOver || expired || allFound) ? (
           <>
-            <button className="new-game-btn na-start-default" onClick={() => startTimer(timerMode)}>{t('▶ Play again')}</button>
-            <button className="new-game-btn" onClick={handleReset}>{plain(t('⚙ Settings'))}</button>
+            <button className="new-game-btn na-start-default" onClick={() => startTimer(timerMode)}>{t('Play again')}</button>
+            <button className="arc-secondary" onClick={handleReset}>{plain(t('⚙ Settings'))}</button>
           </>
         ) : (
-          <button className="new-game-btn" onClick={handleReset}>{plain(t('🔄 Reset'))}</button>
+          <button className="arc-secondary" onClick={handleReset}>{plain(t('🔄 Reset'))}</button>
         )}
       </div>
     </>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import SetupCard from './SetupCard'
 import GiveUpButton from './GiveUpButton'
+import GameHeader from './GameHeader'
 import GameSummary from './GameSummary'
 import { resolveAlias } from '../utils/aliases'
 import { t, cn } from '../i18n'
@@ -185,7 +186,8 @@ export default function MissingPanel({ gameCountries, countryInfo, onHiddenChang
   // ── Playing / Done screen ─────────────────────────────────────────────────
   return (
     <div className="missing-panel">
-      {/* Header: progress bar + timer */}
+      <GameHeader title={t('Blind Map')} />
+      {/* Progress bar + timer */}
       <div className="missing-header">
         <div className="missing-progress-wrap">
           <div className="missing-progress-bar">

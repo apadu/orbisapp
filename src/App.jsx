@@ -9,7 +9,7 @@ import MobileNav from './components/MobileNav'
 import MobileGamesSheet from './components/MobileGamesSheet'
 import GameHud from './components/GameHud'
 import { useIsMobile, useKeyboardInset, useTypingBar, SheetHandle, useSheet, snapHeights } from './components/MobileSheet'
-import { GAME_GROUPS, SECTION_HUBS, gamesInGroup, groupOf, menuGames } from './utils/gameRegistry'
+import { randomGame, GAME_GROUPS, SECTION_HUBS, gamesInGroup, groupOf, menuGames } from './utils/gameRegistry'
 import { playCorrect, playWrong, playWin } from './utils/sounds'
 import StreakBadge from './components/StreakBadge'
 import QuizHub from './components/QuizHub'
@@ -247,6 +247,7 @@ export default function App() {
   const auth = useAuth()
   const displayName = auth.profile?.username ?? (auth.user ? '…' : t('Guest'))
   const [prevPage, setPrevPage] = useState('home')
+  const [passportTab, setPassportTab] = useState('visas')     // which page the passport opens at
   const openProfile = () => { if (page !== 'profile') setPrevPage(page); setPage('profile') }
 
   // ── Shared game mode ─────────────────────────────────────────────────────
@@ -1196,6 +1197,9 @@ export default function App() {
           <button className="topbar-search" onClick={() => setPaletteOpen(true)} title={t('Search games')}>
             <Icon name="search" size={16} /><span className="topbar-search-text">{t('Search games')}</span><kbd>{PALETTE_SHORTCUT}</kbd>
           </button>
+          <button className="topbar-random" onClick={() => { const g = randomGame(mode); if (g) openGame(g.id) }} title={t('Random game')} aria-label={t('Random game')}>
+            <Icon name="dice" size={18} /><span className="topbar-random-text">{t('Random')}</span>
+          </button>
           <StreakBadge
             onSelectMode={openGame}
           />
@@ -1212,7 +1216,7 @@ export default function App() {
       )}
 
       {page === 'profile' && (
-        <Suspense fallback={null}><ProfilePage
+        <Suspense fallback={null}><ProfilePage key={passportTab} firstTab={passportTab}
           countries={countries}
           onBack={backFromProfile}
           onPlay={openGame}
@@ -1642,7 +1646,7 @@ export default function App() {
       </div>
     </div>
     </div>
-    <StampToast />
+    <StampToast onOpen={tab => guard(() => { setPassportTab(tab); openProfile() })} />
     <Confetti active={(mode === 'mystery' && gameWon) || missingComplete || !!completionStats} />
     <Analytics />
     {/* hidden while playing (globe game or a quiz) — the game needs the bottom of the screen */}

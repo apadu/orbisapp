@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { startSession, finishGame } from '../utils/results'
+import { showWrong } from '../utils/answerFx'
 import { bluffQuestion, readNumber } from '../utils/bluffQuestions'
 import { partyKey, partyRpc, newMatchId } from '../utils/party'
 import { openShare } from '../utils/shareStore'
 import { useReactions } from '../utils/useReactions'
 import { ReactionBar, ReactionBubble } from './Reactions'
 import { t, lang } from '../i18n'
+import MatchEnd from './MatchEnd'
+import { bluffMoments } from '../utils/moments'
 
 /**
  * The Bluffer: 3–8 players. Every round there's a geography question with a surprising answer.
@@ -48,7 +51,7 @@ function setRoomInUrl(code) {
 }
 
 const DEFAULT_SETTINGS = { rounds: 7 }
-const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, match: null, qi: null, ready: {}, lucky: {}, voted: {}, gains: {}, winner: null })
+const lobbyState = (settings = DEFAULT_SETTINGS) => ({ phase: 'lobby', settings, players: {}, order: [], round: 0, match: null, qi: null, ready: {}, lucky: {}, voted: {}, gains: {}, winner: null, log: [] })
 const SECONDS = { writing: WRITE_S, voting: VOTE_S, reveal: REVEAL_S }
 const roomKey = (code, match) => `bluff:${code}:${match}`
 
@@ -102,7 +105,8 @@ function useBluffRoom(code, name, canOpen) {
       players[id].score += gains[id] ?? 0
       if ((rev.found ?? []).includes(id)) players[id].found = (players[id].found ?? 0) + 1
     }
-    publish({ ...cur, phase: 'reveal', players, gains })
+    const lies = (rev.options ?? []).filter(o => !o.truth).map(o => ({ text: o.text, authors: o.authors, voters: o.voters }))
+    publish({ ...cur, phase: 'reveal', players, gains, log: [...(cur.log ?? []), { lies, found: rev.found ?? [] }] })
     return true
   }, [code, publish])
   const closeWriting = useCallback(async (cur) => {
@@ -264,6 +268,7 @@ function Room({ code, name, onLeave, canOpen }) {
   const my = mine.round === g?.round ? mine : { round: g?.round ?? 0, lie: '', lucky: false, vote: null }
 
   useEffect(() => { setInput(''); setErr('') }, [g?.phase, g?.round])
+  useEffect(() => { if (err) showWrong(inputRef.current) }, [err])
   useEffect(() => { if (g?.phase === 'writing') setTimeout(() => inputRef.current?.focus(), 50) }, [g?.phase, g?.round])
   // the options to vote on, and the full answer after the vote — each player asks the server in their own language
   useEffect(() => {
@@ -481,11 +486,13 @@ function Room({ code, name, onLeave, canOpen }) {
         {body}
       </div>
       {g.phase === 'over' && (
-        <div className="duel-card duel-over">
-          <h2>{g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You fooled them all! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}</h2>
-          {isHost
-            ? <button className="duel-btn primary" onClick={() => publish(lobbyState(g.settings))}>{t('Play again')}</button>
-            : <p className="duel-hint">{t('Waiting for {name} to start a new match…', { name: present[0]?.name ?? '' })}</p>}
+        <div className="duel-card">
+          <MatchEnd headline={g.winner === 'draw' ? t('Draw!') : g.winner === me ? t('You fooled them all! 🏆') : t('{name} won! 🏆', { name: nameOf(g.winner) })}
+            winner={g.winner === 'draw' ? null : nameOf(g.winner)} moments={bluffMoments(g)}>
+            {isHost
+              ? <button className="duel-btn primary" onClick={() => publish(lobbyState(g.settings))}>{t('Play again')}</button>
+              : <p className="duel-hint">{t('Waiting for {name} to start a new match…', { name: present[0]?.name ?? '' })}</p>}
+          </MatchEnd>
         </div>
       )}
       <div className="duel-card">

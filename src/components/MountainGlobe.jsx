@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import * as THREE from 'three'
 import { prepareTexture, globeMaterial, addAtmosphere, addLights, SMALL_SCREEN, TEX_SCALE } from '../utils/globeFx'
+import { createGlobeDetail, startMap, lineScale, dragScale, drawSharpBase } from '../utils/globeDetail'
 import { geoEquirectangular, geoPath } from 'd3-geo'
 import GlobeControls from './GlobeControls'
 import { rangeName } from '../i18n/names'
@@ -91,28 +92,45 @@ function drawOverlay(ctx, assets, foundNames, missedNames) {
   ctx.drawImage(overlayCanvas, 0, 0, CANVAS_W, CANVAS_H)
 }
 
-function drawLabel(ctx, name, ink) {
+function drawLabel(ctx, name, ink, k = 1) {
   const pos = RANGE_INDEX[name]
   if (!pos) return
   const [x, y] = lonLatToXY(pos.lon, pos.lat)
   const label = rangeName(name)
-  ctx.font = 'italic 600 30px Georgia, "Times New Roman", serif'
+  ctx.font = `italic 600 ${30 * k}px Georgia, "Times New Roman", serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
-  ctx.lineWidth = 6
+  ctx.lineWidth = 6 * k
   ctx.strokeStyle = 'rgba(240, 230, 200, 0.92)'
   ctx.strokeText(label, x, y)
   ctx.fillStyle = ink
   ctx.fillText(label, x, y)
 }
 
+let landCache = null
+function landPath(countries) {
+  if (landCache?.of !== countries) {
+    const p = new Path2D()
+    const path = geoPath(geoEquirectangular().scale(CANVAS_W / (2 * Math.PI)).translate([CANVAS_W / 2, CANVAS_H / 2]), p)
+    for (const f of countries) path(f)
+    landCache = { of: countries, path: p }
+  }
+  return landCache.path
+}
+
 function redrawMountains(canvas, countries, foundNames, missedNames, assets) {
-  const ctx = canvas.getContext('2d')
-  ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0)   // drawn in 4096-px units at any texture size
+  const ctx = startMap(canvas), k = lineScale(canvas)
 
   if (assets) {
-    ctx.drawImage(assets.base, 0, 0, CANVAS_W, CANVAS_H)
+    if (canvas.view) {
+      // from close up: sharp relief cut along the coast, and borders drawn as lines
+      const land = landPath(countries)
+      drawSharpBase(ctx, canvas, 'relief', land, PALETTE.sea, assets.base)
+      ctx.strokeStyle = PALETTE.border
+      ctx.lineWidth = 0.8 * k
+      ctx.stroke(land)
+    } else ctx.drawImage(assets.base, 0, 0, CANVAS_W, CANVAS_H)
     drawOverlay(ctx, assets, foundNames, missedNames)
   } else {
     // until the relief map arrives: plain sea and land
@@ -121,11 +139,11 @@ function redrawMountains(canvas, countries, foundNames, missedNames, assets) {
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
     ctx.fillStyle = PALETTE.land
     ctx.strokeStyle = PALETTE.border
-    ctx.lineWidth = 0.8
+    ctx.lineWidth = 0.8 * k
     for (const f of countries) { ctx.beginPath(); path(f); ctx.fill(); ctx.stroke() }
   }
-  for (const name of foundNames) drawLabel(ctx, name, PALETTE.found)
-  for (const name of missedNames) drawLabel(ctx, name, PALETTE.missed)
+  for (const name of foundNames) drawLabel(ctx, name, PALETTE.found, Math.sqrt(k))
+  for (const name of missedNames) drawLabel(ctx, name, PALETTE.missed, Math.sqrt(k))
 }
 
 export default function MountainGlobe({ countries, ranges, foundNames, missedNames, spinEnabled = true }) {
@@ -134,6 +152,8 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
   const sphereRef  = useRef(null)
   const texRef     = useRef(null)
   const canvasRef  = useRef(null)
+  const detailRef = useRef(null)   // the sharp picture of the part in view, from close up
+  const paintRef = useRef(null)
   const camRef     = useRef(null)
   const animRef    = useRef(null)
   const drag       = useRef({ active: false, prev: { x: 0, y: 0 } })
@@ -203,9 +223,12 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.06 })))
 
+    const detail = detailRef.current = createGlobeDetail({ camera, sphere, renderer, paint: (c) => paintRef.current?.(c) })
+
     const animate = () => {
       animRef.current = requestAnimationFrame(animate)
-      if (autoRotate.current && !drag.current.active && spinRef.current) sphere.rotation.y += 0.0008
+      if (autoRotate.current && !drag.current.active && spinRef.current) sphere.rotation.y += 0.0008 * dragScale(camera)
+      detail.update()
       renderer.render(scene, camera)
     }
     animate()
@@ -222,6 +245,7 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
     return () => {
       window.removeEventListener('resize', onResize)
       cancelAnimationFrame(animRef.current)
+      detail.dispose()
       renderer.dispose()
       if (el.contains(renderer.domElement)) el.removeChild(renderer.domElement)
     }
@@ -230,8 +254,10 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
   // Redraw when found/missed sets change
   useEffect(() => {
     if (!canvasRef.current || !texRef.current) return
-    redrawMountains(canvasRef.current, countries, foundNames, missedNames, assetsRef.current)
+    paintRef.current = (c) => redrawMountains(c, countries, foundNames, missedNames, assetsRef.current)
+    paintRef.current(canvasRef.current)
     texRef.current.needsUpdate = true
+    detailRef.current?.refresh()
   }, [foundNames, missedNames, countries, ranges, assetsReady])
 
   const pauseAutoRotate = useCallback(() => {
@@ -249,8 +275,8 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
       const dy = e2.clientY - drag.current.prev.y
       const sphere = sphereRef.current
       if (sphere) {
-        sphere.rotation.y += dx * 0.004
-        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004))
+        sphere.rotation.y += dx * 0.004 * dragScale(camRef.current)
+        sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.004 * dragScale(camRef.current)))
       }
       drag.current.prev = { x: e2.clientX, y: e2.clientY }
     }
@@ -278,8 +304,8 @@ export default function MountainGlobe({ countries, ranges, foundNames, missedNam
     const dy = t.clientY - drag.current.prev.y
     const sphere = sphereRef.current
     if (sphere) {
-      sphere.rotation.y += dx * 0.005
-      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005))
+      sphere.rotation.y += dx * 0.005 * dragScale(camRef.current)
+      sphere.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphere.rotation.x + dy * 0.005 * dragScale(camRef.current)))
     }
     drag.current.prev = { x: t.clientX, y: t.clientY }
   }, [])

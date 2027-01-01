@@ -3,6 +3,7 @@ import SetupCard from './SetupCard'
 import FlagImg from './FlagImg'
 import { tfStatement } from '../quizzes/arcade'
 import { startSession, trackAnswer, finishGame, loadResults } from '../utils/results'
+import { showWrong } from '../utils/answerFx'
 import { playCorrect, playWrong, playWin } from '../utils/sounds'
 import { t } from '../i18n'
 import { plain } from '../utils/plain'
@@ -80,6 +81,7 @@ export default function TrueFalse({ countryNames = [] }) {
     const ok = said === stmt.truth
     trackAnswer(MODE, stmt.country, ok, 0, null, { silent: true })
     ;(ok ? playCorrect : playWrong)()
+    if (!ok) showWrong(document.querySelector(said ? '.tf-true' : '.tf-false'))
     if (!ok) setEndAt(t => t - PENALTY_MS)
     setLog(l => [...l, { ...stmt, said, ok }])
     setFlash({ ok, id: Date.now() })

@@ -11,6 +11,8 @@ import { openShare } from '../utils/shareStore'
 import { useReactions } from '../utils/useReactions'
 import { ReactionBar, ReactionBubble } from './Reactions'
 import { t, locale } from '../i18n'
+import MatchEnd from './MatchEnd'
+import { conquestMoments } from '../utils/moments'
 
 /**
  * World Conquest: 2–6 players on the same globe. Name a country to claim it in your colour;
@@ -339,15 +341,14 @@ function Room({ code, name, names, areaOf, features, onGlobe, onLeave, canOpen }
     return (
       <div className="gg cq">
         <GameHeader title={t('World Conquest')} />
-        <div className="cq-over">
-          <h3>{headline}</h3>
+        <MatchEnd as="h3" headline={headline} winner={g.winner === 'draw' ? null : nameOf(g.winner)} moments={conquestMoments(g, localName, areaOf)}>
           <p className="gg-sub">{t('{n} of {total} countries claimed', { n: Object.keys(g.claims).length, total: names.length })}{g.settings.by === 'countries' ? ` · ${t('a tie on countries goes to the larger area')}` : ''}</p>
-        </div>
+        </MatchEnd>
         {board}
         {reactBar}
         <button className="arc-secondary cq-share" onClick={shareCard} disabled={sharing}>{sharing ? t('Drawing…') : t('Share the map')}</button>
         {isHost
-          ? <button className="arc-primary" onClick={toLobby}>{t('▶ Play again')}</button>
+          ? <button className="arc-primary" onClick={toLobby}>{t('Play again')}</button>
           : <p className="gg-sub">{t('Waiting for {p} to start…', { p: present[0]?.name ?? '' })}</p>}
         <button className="cq-leave" onClick={onLeave}>{t('Leave the room')}</button>
       </div>

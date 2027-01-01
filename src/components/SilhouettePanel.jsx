@@ -158,7 +158,7 @@ export default function SilhouettePanel({ gameCountries, onGlobe }) {
         <GameHeader icon="🌀" title={t('Silhouette Spin')} />
       <div className="gg-head">
         <span className="gg-score">✓ {score}</span>
-        <span className="gg-lives">{'❤️'.repeat(lives)}{'🖤'.repeat(LIVES - lives)}</span>
+        <span className="gg-lives" aria-label={`${lives}/${LIVES}`}>{'♥'.repeat(lives)}<i>{'♥'.repeat(LIVES - lives)}</i></span>
         <span className="gg-best">{t('Best')} {Math.max(record, score)}</span>
       </div>
 
@@ -189,7 +189,7 @@ export default function SilhouettePanel({ gameCountries, onGlobe }) {
           <div className="gg-sub">{score > record ? plain(t('🎉 New personal best!')) : t('Your best: {record}', { record: record })}</div>
           {missed.length > 0 && <div className="gg-missed">{t('Missed:')} {missed.map(f => cn(f.properties.NAME)).join(', ')}</div>}
           <div className="gg-btns">
-            <button className="arc-primary" onClick={() => begin(setup)}>{t('▶ Play again')}</button>
+            <button className="arc-primary" onClick={() => begin(setup)}>{t('Play again')}</button>
             <button className="arc-secondary" onClick={() => setPhase('setup')}>{t('Settings')}</button>
           </div>
         </div>
